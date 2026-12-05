@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from pq_readiness import __version__
@@ -25,4 +27,14 @@ def test_domain_needs_a_host() -> None:
 
 
 def test_repo_defaults_to_current_folder() -> None:
-    assert build_parser().parse_args(["repo"]).path == "."
+    assert build_parser().parse_args(["repo"]).path == Path(".")
+
+
+def test_repo_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    rules = tmp_path / "r.yaml"
+    rules.write_text(
+        "- {id: rsa, title: RSA key, algorithm: RSA, category: key, severity: high, patterns: [RSA], fix: x}"
+    )
+    (tmp_path / "a.py").write_text("RSA.generate()")
+    assert main(["repo", str(tmp_path), "--rules", str(rules)]) == 1
+    assert "a.py:1  [high] RSA key (RSA)" in capsys.readouterr().out

@@ -7,13 +7,19 @@ requires-python = ">=3.15"
 license = "MIT"
 dependencies = [
     "cryptography>=51.0.1",
+    "pyyaml>=6.0.4",
 ]
 
 [project.scripts]
 pq-readiness = "pq_readiness.cli:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+dev = [
+    "pytest>=8",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "types-pyyaml>=6.0.12.20261122",
+]
 
 [build-system]
 requires = ["hatchling"]
