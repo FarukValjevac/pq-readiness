@@ -60,5 +60,22 @@ def test_markdown_report() -> None:
     )
     assert "| pq.example:443 | **ready** | TLSv1.3 | X25519MLKEM768 (hybrid post-quantum) |" in md
     assert "| down.example | **error** |  |  |" in md
-    assert "## down.example: error\n\n- could not be resolved" in md
+    assert "## down.example: error\n\n- could not be resolved" in md and "## Summary" in md
     assert "| pq.example | leaf | ECDSA P-256 | ecdsa-with-SHA256 | 2027-03-01 |" in md
+
+
+def test_repo_markdown_has_the_same_layout() -> None:
+    from pathlib import Path
+
+    from pq_readiness.libraries import find_libraries
+    from pq_readiness.rules import load_rules
+    from pq_readiness.scanner import rank, scan
+
+    fixtures = Path(__file__).parent / "fixtures"
+    md = report.render_repo_markdown(
+        "sample-app", rank(scan(fixtures / "sample-app", load_rules())), find_libraries(fixtures / "lockfiles"), NOW
+    )
+    assert md.startswith("# Post-quantum readiness report\n\nCodebase `sample-app`, checked 2026-12-05")
+    assert "## Summary" in md and "| 1. Key exchange: recorded traffic can be decrypted later | 1 |" in md
+    assert "- **RSA key generation or use** (RSA, high) at `auth.py:4`" in md and "  Fix: RSA is broken" in md
+    assert "| jsonwebtoken | 9.0.2 | classical-only |" in md
