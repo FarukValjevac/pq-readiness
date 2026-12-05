@@ -15,7 +15,8 @@ from pathlib import Path
 from . import __version__, baseline, plan
 from .cbom import build_cbom
 from .libraries import find_libraries
-from .report import Assessment, Verdict, assess, failed, render_markdown, render_terminal, worst
+from .output import DEFAULT_FOLDER, target
+from .report import Assessment, Verdict, assess, failed, render_markdown, render_repo_markdown, render_terminal, worst
 from .rules import load_rules
 from .sarif import build_sarif
 from .scanner import URGENCY_LABEL, rank, scan
@@ -34,20 +35,29 @@ def build_parser() -> argparse.ArgumentParser:
 
     domain = commands.add_parser("domain", help="check the TLS key exchange and certificates of one or more domains")
     domain.add_argument("hosts", nargs="+", metavar="HOST", help="domain name, optionally with :port")
-    domain.add_argument("--markdown", type=Path, metavar="FILE", help="also write the report as Markdown")
-    domain.add_argument("--cbom", type=Path, metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
+    _outputs(domain)
 
     repo = commands.add_parser("repo", help="find cryptography and crypto libraries in a codebase")
     repo.add_argument("path", nargs="?", default=".", type=Path, help="folder to scan (default: current folder)")
     repo.add_argument("--rules", type=Path, action="append", default=[], metavar="FILE", help="extra rule file")
-    repo.add_argument("--cbom", type=Path, metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
-    repo.add_argument("--sarif", type=Path, metavar="FILE", help="also write SARIF 2.1.0 for GitHub code scanning")
+    _outputs(repo)
+    repo.add_argument(
+        "--sarif", nargs="?", const="", metavar="FILE", help="also write SARIF 2.1.0 for GitHub code scanning"
+    )
     repo.add_argument(
         "--baseline", type=Path, metavar="FILE", help="only fail on findings that are not in this baseline"
     )
-    repo.add_argument("--plan", type=Path, metavar="FILE", help="write a migration plan made by an LLM (see README)")
+    repo.add_argument("--plan", nargs="?", const="", metavar="FILE", help="also write a migration plan made by an LLM")
     repo.add_argument("--write-baseline", type=Path, metavar="FILE", help="accept all current findings into a baseline")
     return parser
+
+
+def _outputs(command: argparse.ArgumentParser) -> None:
+    command.add_argument(
+        "--out", type=Path, default=DEFAULT_FOLDER, metavar="DIR", help="folder for generated files (default: reports)"
+    )
+    command.add_argument("--markdown", metavar="FILE", help="where to write the Markdown report (default: in --out)")
+    command.add_argument("--cbom", nargs="?", const="", metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
 
 
 def assess_domains(hosts: Sequence[str]) -> list[Assessment]:
@@ -60,43 +70,38 @@ def assess_domains(hosts: Sequence[str]) -> list[Assessment]:
     return assessments
 
 
-def write_json(path: Path | None, data: dict[str, object], label: str) -> None:
-    if path:
-        path.write_text(json.dumps(data, indent=2) + "\n")
-        print(f"{label} written to {path}")
+def write(path: Path, text: str, label: str) -> None:
+    path.write_text(text)
+    print(f"{label} written to {path}")
 
 
-def check_domains(hosts: Sequence[str], markdown: Path | None = None, cbom: Path | None = None) -> int:
-    assessments = assess_domains(hosts)
+def write_json(path: Path, data: dict[str, object], label: str) -> None:
+    write(path, json.dumps(data, indent=2) + "\n", label)
+
+
+def check_domains(args: argparse.Namespace) -> int:
+    assessments = assess_domains(args.hosts)
     print(render_terminal(assessments), end="")
-    if markdown:
-        markdown.write_text(render_markdown(assessments))
-        print(f"Markdown report written to {markdown}")
-    write_json(cbom, build_cbom(assessments=assessments), "CBOM")
+    write(target(args.out, args.markdown, "domains-report.md"), render_markdown(assessments), "Report")
+    if args.cbom is not None:
+        write_json(target(args.out, args.cbom, "domains.cbom.json"), build_cbom(assessments=assessments), "CBOM")
     return EXIT_CODES[worst(assessments)]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "domain":
-        return check_domains(args.hosts, args.markdown, args.cbom)
-    return check_repo(args.path, args.rules, args.cbom, args.sarif, args.baseline, args.write_baseline, args.plan)
+        return check_domains(args)
+    return check_repo(args)
 
 
-def check_repo(
-    path: Path,
-    extra_rules: list[Path],
-    cbom: Path | None = None,
-    sarif: Path | None = None,
-    known: Path | None = None,
-    write_baseline: Path | None = None,
-    plan_file: Path | None = None,
-) -> int:
+def check_repo(args: argparse.Namespace) -> int:
     """Exit code 0 when nothing needs action, 1 otherwise."""
+    path, known, write_baseline = args.path, args.baseline, args.write_baseline
     if not path.is_dir():
         print(f"{path} is not a folder", file=sys.stderr)
         return 2
-    findings = rank(scan(path, load_rules(extra_rules)))
+    findings = rank(scan(path, load_rules(args.rules)))
     section = ""
     for f in findings:
         if f.rule.category != section:
@@ -110,9 +115,16 @@ def check_repo(
     for lib in libraries:
         print(f"  {lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}  ({lib.file}) {lib.note}")
     action = [lib for lib in libraries if lib.needs_action]
-    write_json(cbom, build_cbom(findings, libraries), "CBOM")
-    write_json(sarif, build_sarif(findings, libraries), "SARIF")
-    if plan_file:
+    name = path.resolve().name or "repo"
+    write(
+        target(args.out, args.markdown, f"{name}-report.md"), render_repo_markdown(name, findings, libraries), "Report"
+    )
+    if args.cbom is not None:
+        write_json(target(args.out, args.cbom, f"{name}.cbom.json"), build_cbom(findings, libraries), "CBOM")
+    if args.sarif is not None:
+        write_json(target(args.out, args.sarif, f"{name}.sarif"), build_sarif(findings, libraries), "SARIF")
+    if args.plan is not None:
+        plan_file = target(args.out, args.plan, f"{name}-plan.md")
         try:
             items = plan.inventory(findings, libraries)
             text, grounded = plan.with_grounding_note(plan.generate(items, plan.openai_compatible()), items)

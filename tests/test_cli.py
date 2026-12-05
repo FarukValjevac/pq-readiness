@@ -65,3 +65,19 @@ def test_baseline_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     (app / "b.py").write_text('jwt.encode(p, k, algorithm="ES256")\n')
     assert main(["repo", str(app), "--baseline", str(base)]) == 1
     assert "NEW  b.py:1  JWT signed with ECDSA" in capsys.readouterr().out
+
+
+def test_plain_run_keeps_git_clean(tmp_path: Path) -> None:
+    import subprocess
+
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / "a.py").write_text('jwt.encode(p, k, algorithm="RS256")\n')
+    main(["repo", ".", "--cbom", "--sarif"])
+    assert sorted(p.name for p in (tmp_path / "reports").iterdir()) == [
+        ".gitignore",
+        f"{tmp_path.name}-report.md",
+        f"{tmp_path.name}.cbom.json",
+        f"{tmp_path.name}.sarif",
+    ]
+    status = subprocess.run(["git", "status", "--porcelain"], cwd=tmp_path, capture_output=True, text=True).stdout
+    assert "reports" not in status

@@ -9,3 +9,6 @@ dist/
 
 # Internal planning, not published
 docs/implementation-plan.md
+
+# Reports written when running pq-readiness on this repository
+reports/
