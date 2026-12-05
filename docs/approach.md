@@ -72,7 +72,7 @@ Code findings are ranked by the same logic: **key exchange** (exposed today) →
 
 ## 5. Validation
 
-- 86 automated tests without network access: group classification, both TLS parsers, certificate analysis on
+- 85 automated tests without network access: group classification, both TLS parsers, certificate analysis on
   generated RSA 2048, P-256, P-384 and Ed25519 certificates, every rule, lockfile fixtures, baseline fingerprints,
   grounding of migration plans.
 - Live tests (`PQ_NETWORK_TESTS=1`) against public hosts.

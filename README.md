@@ -76,9 +76,7 @@ pq-readiness repo ~/code/my-app --cbom inventory.cbom.json --sarif findings.sari
   auth.py:4  [high] RSA key generation or use (RSA)
     …
 
-Crypto libraries:
-  npm    jsonwebtoken 9.0.2  classical-only  (package-lock.json) JWT with RSA/ECDSA/HMAC only
-4 finding(s) in code, 1 of 1 crypto librar(ies) need action
+4 finding(s) in code, 0 of 0 crypto librar(ies) need action
 ```
 
 Findings are grouped by urgency (key exchange, long-lived keys, certificates, signatures, protocol settings), each
