@@ -45,3 +45,21 @@ def scan(root: Path, rules: list[Rule]) -> list[Finding]:
                 if any(p.search(text) for p in rule.patterns):
                     findings.append(Finding(rule, rel, number, text.strip()[:160]))
     return findings
+
+
+# Most urgent first: data in transit can be recorded today and decrypted later ("harvest now, decrypt later");
+# long-lived keys and certificates come next; signatures can only be forged once a quantum computer exists.
+URGENCY = ("key-exchange", "key", "certificate", "signature", "protocol")
+URGENCY_LABEL = {
+    "key-exchange": "1. Key exchange: recorded traffic can be decrypted later",
+    "key": "2. Long-lived keys",
+    "certificate": "3. Certificates",
+    "signature": "4. Signatures",
+    "protocol": "5. Protocol settings",
+}
+_SEVERITY = {"high": 0, "medium": 1, "low": 2}
+
+
+def rank(findings: list[Finding]) -> list[Finding]:
+    """Findings ordered by urgency category, then severity, then location."""
+    return sorted(findings, key=lambda f: (URGENCY.index(f.rule.category), _SEVERITY[f.rule.severity], f.path, f.line))
