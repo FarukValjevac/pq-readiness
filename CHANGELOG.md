@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Both commands write a Markdown report with the same layout on every run.
+- Generated files go into `reports/` (or `--out DIR`), which ignores itself in Git; `--cbom`, `--sarif` and `--plan`
+  work without a file name.
+- README: usage step by step.
+
 ## 0.1.0 (2026-12-05)
 
 First release.
