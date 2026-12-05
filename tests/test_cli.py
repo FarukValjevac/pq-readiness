@@ -27,7 +27,7 @@ def test_domain_needs_a_host() -> None:
 
 
 def test_repo_defaults_to_current_folder() -> None:
-    assert build_parser().parse_args(["repo"]).path == "."
+    assert build_parser().parse_args(["repo"]).path == Path(".")
 
 
 def test_repo_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
