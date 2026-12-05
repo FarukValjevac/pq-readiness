@@ -69,3 +69,14 @@ Both commands write a [CycloneDX 1.6 CBOM](https://cyclonedx.org/capabilities/cb
 `repo --sarif FILE` writes SARIF 2.1.0, which GitHub code scanning shows as alerts.
 
 Repo findings are grouped by urgency: key exchange first (recorded traffic can be decrypted later), then long-lived keys, certificates, signatures and protocol settings. Each finding shows its fix.
+
+## GitHub Action
+
+```yaml
+- uses: actions/checkout@v4
+- uses: FarukValjevac/pq-readiness@v0.1.0
+  with:
+    path: .                  # folder to scan
+    upload-sarif: "true"     # show findings in GitHub code scanning (public repos or GitHub Advanced Security)
+    fail-on-findings: "true"
+```
