@@ -79,3 +79,18 @@ def test_repo_markdown_has_the_same_layout() -> None:
     assert "## Summary" in md and "| 1. Key exchange: recorded traffic can be decrypted later | 1 |" in md
     assert "- **RSA key generation or use** (RSA, high) at `auth.py:4`" in md and "  Fix: RSA is broken" in md
     assert "| jsonwebtoken | 9.0.2 | classical-only |" in md
+
+
+def test_ready_today_with_a_near_deadline_needs_action(monkeypatch: pytest.MonkeyPatch) -> None:
+    ca = CertificateInfo("WE1", "Root", "ECDSA", "P-256", "ecdsa-with-SHA384", datetime(2029, 1, 1, tzinfo=UTC), True)
+    monkeypatch.setattr(report, "analyse_chain", lambda chain: [LEAF, ca])
+    a = assess(result("X25519MLKEM768"), today=NOW.date())
+    assert a.verdict is Verdict.ACTION_NEEDED and a.verdict_text == "ready, action needed by 2027-03-15"
+    assert "Fine today, but must change by 2027-03-15" in a.reasons[-1]
+    assert assess(result("X25519MLKEM768"), today=NOW.date(), horizon=30).verdict is Verdict.READY
+    out = render_terminal([a], NOW)
+    assert (
+        "pq.example:443  READY, ACTION NEEDED BY 2027-03-15" in out
+        and "upcoming 2027-03-15 (100 days, announced)" in out
+    )
+    assert "**Upcoming deadlines:**" in report.render_markdown([a], NOW)
