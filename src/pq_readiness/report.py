@@ -7,6 +7,8 @@ from datetime import UTC, datetime
 from enum import IntEnum
 
 from .certs import CertificateInfo, analyse_chain
+from .libraries import Library
+from .scanner import URGENCY, URGENCY_LABEL, Finding
 from .tls import GroupKind, ProbeResult
 
 
@@ -131,4 +133,37 @@ def render_markdown(assessments: list[Assessment], now: datetime | None = None) 
                 role = "leaf" if i == 0 else ("CA" if c.is_ca else "chain")
                 key = f"{c.key_type} {c.key_detail}".strip()
                 lines.append(f"| {c.subject} | {role} | {key} | {c.signature_algorithm} | {c.not_after:%Y-%m-%d} |")
+    return "\n".join(lines) + "\n"
+
+
+def render_repo_markdown(
+    folder: str, findings: list[Finding], libraries: list[Library], now: datetime | None = None
+) -> str:
+    """Same layout as the domain report: summary table first, then details by urgency with fixes."""
+    now = now or datetime.now(UTC)
+    action = [lib for lib in libraries if lib.needs_action]
+    lines = _header(f"Codebase `{folder}`", now) + ["## Summary", "", "| Area | Findings |", "| --- | --- |"]
+    for category in URGENCY:
+        count = sum(1 for f in findings if f.rule.category == category)
+        if count:
+            lines.append(f"| {URGENCY_LABEL[category]} | {count} |")
+    lines.append(f"| Crypto libraries that need action | {len(action)} of {len(libraries)} |")
+    if not findings and not action:
+        lines += ["", "Nothing needs action."]
+    for category in URGENCY:
+        items = [f for f in findings if f.rule.category == category]
+        if items:
+            lines += ["", f"## {URGENCY_LABEL[category]}", ""]
+            for f in items:
+                lines.append(f"- **{f.rule.title}** ({f.rule.algorithm}, {f.rule.severity}) at `{f.path}:{f.line}`  ")
+                lines.append(f"  Fix: {f.rule.fix}")
+    if libraries:
+        lines += [
+            "",
+            "## Crypto libraries",
+            "",
+            "| Library | Version | Status | Where | Note |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        lines += [f"| {lib.name} | {lib.version} | {lib.status} | {lib.file} | {lib.note} |" for lib in libraries]
     return "\n".join(lines) + "\n"
