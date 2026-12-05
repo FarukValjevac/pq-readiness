@@ -38,7 +38,12 @@ def test_repo_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     (tmp_path / "a.py").write_text("RSA.generate()")
     assert main(["repo", str(tmp_path), "--rules", str(rules)]) == 1
     out = capsys.readouterr().out
-    assert "a.py:1  [high] RSA key (RSA)" in out and "finding(s) in code" in out
+    assert (
+        "  a.py:1  [high] RSA key (RSA)" in out
+        and "2. Long-lived keys" in out
+        and "fix: x" in out
+        and "finding(s) in code" in out
+    )
 
 
 def test_repo_writes_cbom(tmp_path: Path) -> None:

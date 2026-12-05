@@ -18,7 +18,7 @@ from .libraries import find_libraries
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_terminal, worst
 from .rules import load_rules
 from .sarif import build_sarif
-from .scanner import scan
+from .scanner import URGENCY_LABEL, rank, scan
 from .tls import ProbeError, probe
 
 EXIT_CODES = {Verdict.READY: 0, Verdict.PARTLY_READY: 1, Verdict.NOT_READY: 1, Verdict.ERROR: 3}
@@ -83,9 +83,14 @@ def check_repo(path: Path, extra_rules: list[Path], cbom: Path | None = None, sa
     if not path.is_dir():
         print(f"{path} is not a folder", file=sys.stderr)
         return 2
-    findings = scan(path, load_rules(extra_rules))
+    findings = rank(scan(path, load_rules(extra_rules)))
+    section = ""
     for f in findings:
-        print(f"{f.path}:{f.line}  [{f.rule.severity}] {f.rule.title} ({f.rule.algorithm})\n    {f.snippet}")
+        if f.rule.category != section:
+            section = f.rule.category
+            print(f"\n{URGENCY_LABEL[section]}")
+        print(f"  {f.path}:{f.line}  [{f.rule.severity}] {f.rule.title} ({f.rule.algorithm})\n    {f.snippet}")
+        print(f"    fix: {f.rule.fix}")
     libraries = find_libraries(path)
     if libraries:
         print("\nCrypto libraries:")
