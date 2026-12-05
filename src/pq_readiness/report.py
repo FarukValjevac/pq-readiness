@@ -99,3 +99,29 @@ def render_terminal(assessments: list[Assessment], now: datetime | None = None) 
         lines += [f"  - {reason}" for reason in a.reasons]
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
+
+
+def render_markdown(assessments: list[Assessment], now: datetime | None = None) -> str:
+    now = now or datetime.now(UTC)
+    lines = [
+        "# Post-quantum readiness report",
+        "",
+        f"Checked {now:%Y-%m-%d %H:%M} UTC with pq-readiness.",
+        "",
+        "| Domain | Verdict | TLS | Key exchange |",
+        "| --- | --- | --- | --- |",
+    ]
+    for a in assessments:
+        p = a.probe
+        tls_version, group = (p.tls_version or "?", f"{p.group or '?'} ({p.group_kind})") if p else ("", "")
+        lines.append(f"| {a.target} | **{a.verdict.label}** | {tls_version} | {group} |")
+    for a in assessments:
+        lines += ["", f"## {a.target}: {a.verdict.label}", ""]
+        lines += [f"- {reason}" for reason in a.reasons]
+        if a.certificates:
+            lines += ["", "| Certificate | Role | Key | Signature | Expires |", "| --- | --- | --- | --- | --- |"]
+            for i, c in enumerate(a.certificates):
+                role = "leaf" if i == 0 else ("CA" if c.is_ca else "chain")
+                key = f"{c.key_type} {c.key_detail}".strip()
+                lines.append(f"| {c.subject} | {role} | {key} | {c.signature_algorithm} | {c.not_after:%Y-%m-%d} |")
+    return "\n".join(lines) + "\n"

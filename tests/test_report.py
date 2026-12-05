@@ -52,3 +52,13 @@ def test_terminal_output() -> None:
     assert "TLS     TLSv1.3  X25519MLKEM768  (hybrid post-quantum)  via python" in out
     assert "cert   leaf   pq.example  ECDSA P-256" in out and "(86 days)" in out
     assert "down.example  ERROR\n  - could not be resolved" in out
+
+
+def test_markdown_report() -> None:
+    md = report.render_markdown(
+        [assess(result("X25519MLKEM768")), failed("down.example", "could not be resolved")], NOW
+    )
+    assert "| pq.example:443 | **ready** | TLSv1.3 | X25519MLKEM768 (hybrid post-quantum) |" in md
+    assert "| down.example | **error** |  |  |" in md
+    assert "## down.example: error\n\n- could not be resolved" in md
+    assert "| pq.example | leaf | ECDSA P-256 | ecdsa-with-SHA256 | 2027-03-01 |" in md
