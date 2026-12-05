@@ -1,0 +1,127 @@
+# Approach
+
+How pq-readiness measures post-quantum readiness, why it classifies results the way it does, how the tool was
+validated, and where its results stop being reliable.
+
+## 1. Problem
+
+A cryptographically relevant quantum computer breaks RSA and elliptic-curve cryptography (Shor's algorithm), which
+together protect almost every key exchange and signature on the internet. NIST published the replacement standards
+in August 2024: **ML-KEM** for key establishment (FIPS 203) and **ML-DSA** / **SLH-DSA** for signatures
+(FIPS 204, 205). In December 2026 Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle jointly
+urged organisations to accelerate the migration.
+
+Two observations make the problem urgent before such a computer exists:
+
+- **Harvest now, decrypt later.** Encrypted traffic can be recorded today and decrypted once the key exchange is
+  broken. Whatever must stay confidential longer than the migration takes is already at risk.
+- **Mosca's inequality.** If *x* is how long data must stay secret, *y* how long the migration takes and *z* the time
+  until a quantum attack is practical, the data is exposed when *x + y > z*. *y* is mostly unknown until a team knows
+  where its cryptography is.
+
+So the first measurable question is not "which algorithm?" but **"where is cryptography used, and how exposed is each
+use?"** That is the cryptography inventory every migration guide starts with.
+
+## 2. Research questions
+
+1. Does a given endpoint already negotiate a post-quantum key exchange?
+2. On which classical algorithms does its certificate chain depend?
+3. Where does a codebase use classical public-key cryptography, directly or through its dependencies?
+4. In which order should the findings be addressed?
+
+## 3. Method
+
+### 3.1 Domains: active TLS measurement
+
+One TLS handshake per domain, from the machine running the tool. The client offers its groups in this order:
+`X25519MLKEM768, SecP256r1MLKEM768, SecP384r1MLKEM1024, MLKEM768, MLKEM1024, x25519, secp256r1, secp384r1, …`.
+Because post-quantum groups are offered first, a server that supports them will normally select one; the server's
+choice is therefore a direct measurement of what it prefers. The negotiated group is read from the TLS stack itself
+(Python 3.15 `SSLSocket.group()`; fallback `openssl s_client`, OpenSSL ≥ 3.5). Both paths were cross-checked on the
+same hosts and returned identical groups and chains.
+
+The presented certificate chain is parsed with the `cryptography` library: key type, curve or size, signature
+algorithm, expiry, CA flag.
+
+### 3.2 Code: rule-based static analysis
+
+Source and configuration files are matched line by line against versioned rules (YAML). Each rule states the
+algorithm, an urgency category, a severity and a concrete fix. Dependency, build and binary files are skipped.
+Every rule has at least one matching and one non-matching test case, and a fixture application must produce exactly
+the expected findings.
+
+### 3.3 Dependencies: lockfile analysis
+
+Lockfiles of npm, Python (uv, Poetry, pip), Maven and NuGet are parsed and compared with a curated catalogue of crypto
+libraries: classical-only, post-quantum from a given version, or post-quantum libraries.
+
+## 4. Classification
+
+| Verdict | Rule | Rationale |
+| --- | --- | --- |
+| ready | post-quantum or hybrid group, TLS 1.3, verified chain | the harvest-now threat to recorded traffic is addressed |
+| partly ready | pre-standard Kyber draft, TLS 1.2, or an unverified chain | intent is visible, but the protection is outdated or unverifiable |
+| not ready | classical group | recorded traffic is exposed |
+
+Certificates do not change the verdict. A forged certificate only helps an attacker in real time, after a quantum
+computer exists, and browsers don't accept post-quantum certificates yet, so every public chain is classical today.
+They are reported so that long-lived CA keys can be planned for.
+
+Code findings are ranked by the same logic: **key exchange** (exposed today) → **long-lived keys** → **certificates**
+→ **signatures** (only forgeable in the future) → **protocol settings**; then by severity.
+
+## 5. Validation
+
+- 86 automated tests without network access: group classification, both TLS parsers, certificate analysis on
+  generated RSA 2048, P-256, P-384 and Ed25519 certificates, every rule, lockfile fixtures, baseline fingerprints,
+  grounding of migration plans.
+- Live tests (`PQ_NETWORK_TESTS=1`) against public hosts.
+- Output formats are validated against their official schemas: CycloneDX 1.6 (strict validator) and SARIF 2.1.0
+  (OASIS schema).
+- The GitHub Action was tested on its own repository: an unrelated pull request passed against the baseline; a
+  pull request adding an `RS256` token failed with exactly one new finding.
+- Migration plans from a local 3B model (qwen2.5-coder) are checked automatically: cited ids must exist, high-severity
+  items must be covered.
+
+## 6. Example measurement (5 December 2026)
+
+Twelve domains, measured from Vienna with pq-readiness 0.1.0:
+
+| Domain | Key exchange | Verdict |
+| --- | --- | --- |
+| www.faruk-valjevac.at, cloudflare.com, www.google.com, www.microsoft.com, www.apple.com, www.amazon.com, www.oesterreich.gv.at, www.bundeskanzleramt.gv.at | X25519MLKEM768 | ready |
+| github.com, www.orf.at, www.derstandard.at, www.wien.gv.at | classical | not ready |
+
+All twelve certificate chains are classical (ECDSA or RSA), as expected. Scans of seven of the author's application
+repositories found no direct cryptography in code: in typical application code, the exposure sits in the hosting
+(TLS termination) and in dependencies (one classical-only library, `node-forge`), not in the code itself. Two
+open-source JWT libraries, by contrast, show 60 and 96 occurrences of classical signatures and key handling.
+
+## 7. Threats to validity
+
+- **Single vantage point.** One handshake from one network; CDNs and load balancers can answer differently by region
+  or edge. Repeat measurements from other locations for strong claims.
+- **Client influence.** The result shows what the server chooses when post-quantum groups are offered; it does not
+  prove every client gets them.
+- **Pattern matching.** Static rules can miss indirect use (configuration loaded at runtime, cryptography inside
+  dependencies) and can match comments or tests. The baseline mechanism exists to accept known, harmless matches.
+- **Catalogue currency.** Library support for ML-KEM / ML-DSA changes quickly; the catalogue reflects December 2026.
+- **LLM output.** Migration plans are suggestions. Grounding checks catch invented or missing items, not wrong advice.
+
+## 8. Reproducibility
+
+```sh
+uv tool install git+https://github.com/FarukValjevac/pq-readiness@v0.1.0
+pq-readiness domain <domains> --markdown report.md --cbom domains.cbom.json
+pq-readiness repo <path> --cbom inventory.cbom.json --sarif findings.sarif
+```
+
+Python 3.15, OpenSSL 3.5 or newer. Results include the TLS stack used (`via python` or `via openssl`).
+
+## References
+
+- NIST FIPS 203 (ML-KEM), FIPS 204 (ML-DSA), FIPS 205 (SLH-DSA), August 2024.
+- IETF draft "Post-quantum hybrid ECDHE-MLKEM key agreement for TLS 1.3" (X25519MLKEM768).
+- M. Mosca, "Cybersecurity in an era with quantum computers: will we be ready?", IEEE Security & Privacy, 2018.
+- Joint statement on post-quantum cryptography, 2 December 2026 (openai.com/index/joint-statement-post-quantum-cryptography).
+- CycloneDX 1.6 CBOM specification; OASIS SARIF 2.1.0.
