@@ -101,12 +101,19 @@ def render_terminal(assessments: list[Assessment], now: datetime | None = None) 
     return "\n".join(lines).rstrip() + "\n"
 
 
-def render_markdown(assessments: list[Assessment], now: datetime | None = None) -> str:
-    now = now or datetime.now(UTC)
-    lines = [
+def _header(subject: str, now: datetime) -> list[str]:
+    return [
         "# Post-quantum readiness report",
         "",
-        f"Checked {now:%Y-%m-%d %H:%M} UTC with pq-readiness.",
+        f"{subject}, checked {now:%Y-%m-%d %H:%M} UTC with pq-readiness.",
+        "",
+    ]
+
+
+def render_markdown(assessments: list[Assessment], now: datetime | None = None) -> str:
+    now = now or datetime.now(UTC)
+    lines = _header("Domains", now) + [
+        "## Summary",
         "",
         "| Domain | Verdict | TLS | Key exchange |",
         "| --- | --- | --- | --- |",

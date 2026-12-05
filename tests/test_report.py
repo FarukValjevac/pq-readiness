@@ -60,5 +60,5 @@ def test_markdown_report() -> None:
     )
     assert "| pq.example:443 | **ready** | TLSv1.3 | X25519MLKEM768 (hybrid post-quantum) |" in md
     assert "| down.example | **error** |  |  |" in md
-    assert "## down.example: error\n\n- could not be resolved" in md
+    assert "## down.example: error\n\n- could not be resolved" in md and "## Summary" in md
     assert "| pq.example | leaf | ECDSA P-256 | ecdsa-with-SHA256 | 2027-03-01 |" in md
