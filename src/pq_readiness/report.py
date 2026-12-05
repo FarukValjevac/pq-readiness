@@ -1,0 +1,101 @@
+"""Turn probe and certificate results into a verdict per domain, and render reports."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from enum import IntEnum
+
+from .certs import CertificateInfo, analyse_chain
+from .tls import GroupKind, ProbeResult
+
+
+class Verdict(IntEnum):
+    """Ordered from best to worst, so `max()` gives the worst verdict."""
+
+    READY = 0
+    PARTLY_READY = 1
+    NOT_READY = 2
+    ERROR = 3
+
+    @property
+    def label(self) -> str:
+        return {0: "ready", 1: "partly ready", 2: "not ready", 3: "error"}[self.value]
+
+
+@dataclass(frozen=True)
+class Assessment:
+    target: str
+    verdict: Verdict
+    reasons: list[str]
+    probe: ProbeResult | None = None
+    certificates: list[CertificateInfo] = field(default_factory=list)
+
+
+def assess(result: ProbeResult) -> Assessment:
+    """The verdict for one domain, with the reasons behind it.
+
+    The key exchange decides: it is what "harvest now, decrypt later" targets. Certificates can't be post-quantum
+    on the public web yet (no browser accepts ML-DSA certificates), so classical certificates are reported as a
+    note, not counted against the domain.
+    """
+    certificates = analyse_chain(result.chain)
+    kind = result.group_kind
+    reasons: list[str] = []
+    if kind in (GroupKind.HYBRID_PQ, GroupKind.PQ):
+        verdict = Verdict.READY
+        reasons.append(f"Key exchange {result.group} is {kind}.")
+    elif kind is GroupKind.PRE_STANDARD_PQ:
+        verdict = Verdict.PARTLY_READY
+        reasons.append(f"Key exchange {result.group} is a pre-standard Kyber draft; move to X25519MLKEM768.")
+    else:
+        verdict = Verdict.NOT_READY
+        reasons.append(
+            f"Key exchange {result.group or 'unknown'} is {kind}: traffic recorded today could be decrypted later. "
+            "Enable a hybrid group such as X25519MLKEM768."
+        )
+    if result.tls_version != "TLSv1.3":
+        verdict = max(verdict, Verdict.PARTLY_READY)
+        reasons.append(f"{result.tls_version} is in use; post-quantum key exchange requires TLS 1.3.")
+    if not result.certificate_verified:
+        verdict = max(verdict, Verdict.PARTLY_READY)
+        reasons.append("The certificate chain could not be verified.")
+    vulnerable = [c for c in certificates if c.quantum_vulnerable]
+    if vulnerable:
+        algorithms = sorted({f"{c.key_type} {c.key_detail}".strip() for c in vulnerable})
+        reasons.append(
+            f"Certificates use {', '.join(algorithms)} (quantum-vulnerable, as is all of today's web PKI); "
+            "plan for ML-DSA certificates once browsers support them."
+        )
+    return Assessment(f"{result.host}:{result.port}", verdict, reasons, result, certificates)
+
+
+def failed(target: str, error: str) -> Assessment:
+    return Assessment(target, Verdict.ERROR, [error])
+
+
+def worst(assessments: list[Assessment]) -> Verdict:
+    return max((a.verdict for a in assessments), default=Verdict.READY)
+
+
+def _certificate_line(cert: CertificateInfo, index: int, now: datetime) -> str:
+    role = "leaf" if index == 0 else ("CA" if cert.is_ca else "chain")
+    vulnerable = "  quantum-vulnerable" if cert.quantum_vulnerable else ""
+    expiry = f"expires {cert.not_after:%Y-%m-%d} ({cert.days_left(now)} days)"
+    return (
+        f"{role:5}  {cert.subject}  {cert.key_type} {cert.key_detail}  {cert.signature_algorithm}  {expiry}{vulnerable}"
+    )
+
+
+def render_terminal(assessments: list[Assessment], now: datetime | None = None) -> str:
+    now = now or datetime.now(UTC)
+    lines: list[str] = []
+    for a in assessments:
+        lines.append(f"{a.target}  {a.verdict.label.upper()}")
+        if a.probe:
+            p = a.probe
+            lines.append(f"  TLS     {p.tls_version}  {p.group or '?'}  ({p.group_kind})  via {p.method}")
+        lines += [f"  cert   {_certificate_line(c, i, now)}" for i, c in enumerate(a.certificates)]
+        lines += [f"  - {reason}" for reason in a.reasons]
+        lines.append("")
+    return "\n".join(lines).rstrip() + "\n"
