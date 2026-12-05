@@ -1,9 +1,10 @@
+from datetime import date
 from pathlib import Path
 
 import pytest
 
 from pq_readiness.cli import main
-from pq_readiness.output import target
+from pq_readiness.output import default_folder, target
 
 
 def test_default_goes_to_a_self_ignoring_folder(tmp_path: Path) -> None:
@@ -17,26 +18,42 @@ def test_explicit_path_is_respected(tmp_path: Path) -> None:
     assert not (tmp_path / "reports").exists()
 
 
-def test_environment_sets_the_default_folder(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_environment_collects_runs_by_date(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PQ_READINESS_OUT", str(tmp_path / "material"))
-    assert target(None, None, "x-report.md") == tmp_path / "material" / "x-report.md"
-    assert (tmp_path / "material" / ".gitignore").exists()
+    today = date.today().isoformat()
+    assert target(None, None, "x-report.md") == tmp_path / "material" / today / "x-report.md"
+    assert (tmp_path / "material" / today / ".gitignore").exists()
 
 
-def test_out_wins_over_the_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_relative_file_names_are_collected_too(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PQ_READINESS_OUT", str(tmp_path / "material"))
+    path = target(None, "sub/report.md", "x-report.md")
+    assert path == tmp_path / "material" / date.today().isoformat() / "sub" / "report.md"
+    assert path.parent.is_dir()
+
+
+def test_absolute_file_names_and_out_win(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PQ_READINESS_OUT", str(tmp_path / "material"))
+    assert target(None, str(tmp_path / "abs.md"), "x.md") == tmp_path / "abs.md"
     assert target(tmp_path / "chosen", None, "x.sarif") == tmp_path / "chosen" / "x.sarif"
+    assert target(tmp_path / "chosen", "rel.sarif", "x.sarif") == Path("rel.sarif")
     assert not (tmp_path / "material").exists()
 
 
-def test_without_environment_reports_is_the_default(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.delenv("PQ_READINESS_OUT", raising=False)
+def test_default_folder_uses_the_given_day(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PQ_READINESS_OUT", "~/material")
+    assert default_folder(date(2027, 3, 15)) == Path.home() / "material" / "2027-03-15"
+
+
+def test_without_environment_reports_is_the_default() -> None:
     assert target(None, None, "x.md") == Path("reports") / "x.md"
+    assert target(None, "report.md", "x.md") == Path("report.md")
 
 
-def test_cli_uses_the_environment(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_cli_collects_every_file_of_a_run(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PQ_READINESS_OUT", str(tmp_path / "material"))
     (tmp_path / "app").mkdir()
-    main(["repo", str(tmp_path / "app")])
-    assert (tmp_path / "material" / "app-report.md").exists()
-    assert not Path("reports").exists()
+    main(["repo", str(tmp_path / "app"), "--markdown", "report.md", "--cbom", "--sarif"])
+    day = tmp_path / "material" / date.today().isoformat()
+    assert {p.name for p in day.iterdir()} == {".gitignore", "report.md", "app.cbom.json", "app.sarif"}
+    assert not Path("reports").exists() and not Path("report.md").exists()

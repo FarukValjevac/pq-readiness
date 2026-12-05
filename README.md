@@ -114,13 +114,15 @@ Everything a run creates goes into a `reports/` folder in the directory you ran 
 itself in Git (it contains a `.gitignore` with `*`), so reports are never committed by accident. Use `--out DIR` for
 another folder, or give a file name to an option to write somewhere else.
 
-To send every run to the same folder, wherever you start it, set the folder once in your shell profile:
+To collect every run in one place, wherever you start it, set the folder once in your shell profile:
 
 ```sh
 export PQ_READINESS_OUT=~/pq-readiness-reports
 ```
 
-`--out` and explicit file names still take precedence over it.
+Each run then writes into a subfolder named after its date, e.g. `~/pq-readiness-reports/2026-12-05/`, including
+relative file names such as `--markdown report.md`. Runs on the same day share the folder, so a file with the same
+name is replaced. `--out DIR` and absolute file names still go exactly where you say.
 
 | File | Created by | What it is for |
 | --- | --- | --- |

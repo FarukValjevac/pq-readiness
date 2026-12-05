@@ -72,7 +72,7 @@ def _outputs(command: argparse.ArgumentParser) -> None:
         "--out",
         type=Path,
         metavar="DIR",
-        help=f"folder for generated files (default: ${ENV_FOLDER} if set, otherwise reports)",
+        help=f"folder for generated files (default: ${ENV_FOLDER}/YYYY-MM-DD if set, otherwise reports)",
     )
     command.add_argument("--markdown", metavar="FILE", help="where to write the Markdown report (default: in --out)")
     command.add_argument("--cbom", nargs="?", const="", metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
