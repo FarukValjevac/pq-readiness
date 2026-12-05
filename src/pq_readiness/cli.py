@@ -17,7 +17,7 @@ from . import __version__, baseline, plan
 from .cbom import build_cbom
 from .deadlines import upcoming_for_algorithm
 from .libraries import find_libraries
-from .output import DEFAULT_FOLDER, target
+from .output import ENV_FOLDER, target
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_repo_markdown, render_terminal, worst
 from .rules import load_rules
 from .sarif import build_sarif
@@ -69,7 +69,10 @@ def build_parser() -> argparse.ArgumentParser:
 
 def _outputs(command: argparse.ArgumentParser) -> None:
     command.add_argument(
-        "--out", type=Path, default=DEFAULT_FOLDER, metavar="DIR", help="folder for generated files (default: reports)"
+        "--out",
+        type=Path,
+        metavar="DIR",
+        help=f"folder for generated files (default: ${ENV_FOLDER} if set, otherwise reports)",
     )
     command.add_argument("--markdown", metavar="FILE", help="where to write the Markdown report (default: in --out)")
     command.add_argument("--cbom", nargs="?", const="", metavar="FILE", help="also write a CycloneDX 1.6 CBOM")

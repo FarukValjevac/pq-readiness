@@ -114,6 +114,14 @@ Everything a run creates goes into a `reports/` folder in the directory you ran 
 itself in Git (it contains a `.gitignore` with `*`), so reports are never committed by accident. Use `--out DIR` for
 another folder, or give a file name to an option to write somewhere else.
 
+To send every run to the same folder, wherever you start it, set the folder once in your shell profile:
+
+```sh
+export PQ_READINESS_OUT=~/pq-readiness-reports
+```
+
+`--out` and explicit file names still take precedence over it.
+
 | File | Created by | What it is for |
 | --- | --- | --- |
 | `domains-report.md`, `<folder>-report.md` | every run | the readable report |
