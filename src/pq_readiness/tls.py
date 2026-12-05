@@ -11,8 +11,10 @@ Two ways to probe, in this order:
 from __future__ import annotations
 
 import re
+import shutil
 import socket
 import ssl
+import subprocess
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -158,9 +160,72 @@ def _probe_python(host: str, port: int, timeout: float) -> ProbeResult:
     raise ProbeError(f"TLS handshake with {host}:{port} failed")
 
 
+_OPENSSL_VERSION = re.compile(r"OpenSSL (\d+)\.(\d+)")
+
+
+def find_openssl() -> str | None:
+    """An `openssl` binary with ML-KEM support (OpenSSL 3.5 or newer), if one is installed."""
+    candidates = [
+        shutil.which("openssl"),
+        "/opt/homebrew/opt/openssl@3/bin/openssl",
+        "/usr/local/opt/openssl@3/bin/openssl",
+    ]
+    for path in filter(None, candidates):
+        try:
+            out = subprocess.run([path, "version"], capture_output=True, text=True, timeout=5).stdout
+        except OSError:
+            continue
+        match = _OPENSSL_VERSION.search(out)
+        if match and (int(match[1]), int(match[2])) >= (3, 5):
+            return path
+    return None
+
+
+def parse_s_client(output: str) -> tuple[str | None, str | None, str | None]:
+    """(tls version, negotiated group, cipher) from `openssl s_client` output."""
+
+    def field(pattern: str) -> str | None:
+        match = re.search(pattern, output, re.M)
+        return match[1].strip() if match else None
+
+    version = field(r"^\s*Protocol\s*:\s*(\S+)") or field(r"^New, (TLSv[\d.]+),")
+    group = field(r"^Negotiated TLS1\.3 group:\s*(\S+)") or field(r"^(?:Server|Peer) Temp Key:\s*([^,\s]+)")
+    cipher = field(r"^\s*Cipher\s*:\s*(\S+)") or field(r"^New, TLSv[\d.]+, Cipher is (\S+)")
+    return version, group, cipher
+
+
+def _probe_openssl(openssl: str, host: str, port: int, timeout: float) -> ProbeResult:
+    command = [
+        openssl,
+        "s_client",
+        "-connect",
+        f"{host}:{port}",
+        "-servername",
+        host,
+        "-groups",
+        ":".join(PREFERRED_GROUPS[:8]),
+    ]
+    try:
+        done = subprocess.run(command, input="", capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as error:
+        raise ProbeError(f"{host}:{port} did not answer within {timeout:g} s") from error
+    version, group, cipher = parse_s_client(done.stdout)
+    if not version or version == "(NONE)":
+        detail = (done.stderr.strip().splitlines() or ["no handshake"])[-1]
+        raise ProbeError(f"TLS handshake with {host}:{port} failed: {detail}")
+    verified = re.search(r"Verify return code: 0 \(ok\)", done.stdout) is not None
+    return ProbeResult(host, port, version, group, cipher, verified, "openssl")
+
+
 def probe(target: str, timeout: float = 10.0) -> ProbeResult:
     """Connect once and report the negotiated TLS version and key-exchange group."""
     host, port = parse_target(target)
     if python_supports_groups():
         return _probe_python(host, port, timeout)
-    raise ProbeError("This Python cannot report the key-exchange group. Use Python 3.15 or newer.")
+    openssl = find_openssl()
+    if openssl:
+        return _probe_openssl(openssl, host, port, timeout)
+    raise ProbeError(
+        "This Python cannot report the key-exchange group and no OpenSSL 3.5+ was found. "
+        "Use Python 3.15 or install OpenSSL 3.5 or newer."
+    )

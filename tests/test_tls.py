@@ -4,7 +4,28 @@ import ssl
 import pytest
 
 from pq_readiness import tls
-from pq_readiness.tls import GroupKind, ProbeError, ProbeResult, classify_group, parse_target
+from pq_readiness.tls import GroupKind, ProbeError, ProbeResult, classify_group, parse_s_client, parse_target
+
+S_CLIENT_TLS13 = """CONNECTED(00000003)
+---
+Peer signature type: ecdsa_secp256r1_sha256
+Negotiated TLS1.3 group: X25519MLKEM768
+---
+New, TLSv1.3, Cipher is TLS_AES_256_GCM_SHA384
+SSL-Session:
+    Protocol  : TLSv1.3
+    Cipher    : TLS_AES_256_GCM_SHA384
+    Verify return code: 0 (ok)
+"""
+
+S_CLIENT_TLS12 = """CONNECTED(00000003)
+Server Temp Key: ECDH, prime256v1, 256 bits
+---
+New, TLSv1.2, Cipher is ECDHE-RSA-AES128-GCM-SHA256
+SSL-Session:
+    Protocol  : TLSv1.2
+    Cipher    : ECDHE-RSA-AES128-GCM-SHA256
+"""
 
 
 @pytest.mark.parametrize(
@@ -56,10 +77,27 @@ def test_parse_target_rejects_bad_input(target: str) -> None:
         parse_target(target)
 
 
+def test_parse_s_client_tls13() -> None:
+    assert parse_s_client(S_CLIENT_TLS13) == ("TLSv1.3", "X25519MLKEM768", "TLS_AES_256_GCM_SHA384")
+
+
+def test_parse_s_client_tls12_reads_temp_key() -> None:
+    version, group, cipher = parse_s_client(S_CLIENT_TLS12)
+    assert (version, cipher) == ("TLSv1.2", "ECDHE-RSA-AES128-GCM-SHA256")
+    assert group == "ECDH"  # TLS 1.2 reports the key type only; classified as unknown, never as post-quantum
+
+
 def test_preferred_groups_offer_post_quantum_first() -> None:
     kinds = [classify_group(g) for g in tls.PREFERRED_GROUPS]
     assert kinds[0] is GroupKind.HYBRID_PQ
     assert kinds.index(GroupKind.CLASSICAL) > max(i for i, k in enumerate(kinds) if k is not GroupKind.CLASSICAL)
+
+
+def test_probe_without_any_capable_tls_stack_explains_what_to_install(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(tls, "python_supports_groups", lambda: False)
+    monkeypatch.setattr(tls, "find_openssl", lambda: None)
+    with pytest.raises(ProbeError, match="Python 3.15"):
+        tls.probe("example.com")
 
 
 def test_unresolvable_host_gives_a_clear_message() -> None:
