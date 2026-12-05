@@ -1,0 +1,24 @@
+# Known crypto libraries and their post-quantum status. Reviewed December 2026; check the release notes before
+# relying on a status, and send a pull request when a library adds ML-KEM or ML-DSA.
+#   classical-only: the library only offers classical algorithms (RSA, ECDSA, ECDH …)
+#   pq-since:       ML-KEM / ML-DSA are available from this version on
+#   pq-library:     a post-quantum library
+npm:
+  jsonwebtoken: {status: classical-only, note: JWT with RSA/ECDSA/HMAC only}
+  jose: {status: classical-only, note: no standardised post-quantum JOSE algorithms yet}
+  node-forge: {status: classical-only, note: RSA and classical TLS only}
+  node-rsa: {status: classical-only, note: RSA only}
+  elliptic: {status: classical-only, note: classical elliptic curves only}
+  "@noble/post-quantum": {status: pq-library, note: ML-KEM, ML-DSA and SLH-DSA in JavaScript}
+pypi:
+  pyjwt: {status: classical-only, note: JWT with RSA/ECDSA/EdDSA/HMAC only}
+  rsa: {status: classical-only, note: RSA only}
+  ecdsa: {status: classical-only, note: ECDSA only}
+  pycryptodome: {status: classical-only, note: no ML-KEM or ML-DSA}
+  liboqs-python: {status: pq-library, note: Open Quantum Safe bindings}
+maven:
+  org.bouncycastle:bcprov-jdk18on: {status: pq-since, version: "1.79", note: ML-KEM and ML-DSA providers}
+  io.jsonwebtoken:jjwt-api: {status: classical-only, note: JWT with RSA/ECDSA/EdDSA/HMAC only}
+  com.nimbusds:nimbus-jose-jwt: {status: classical-only, note: no standardised post-quantum JOSE algorithms yet}
+nuget:
+  System.IdentityModel.Tokens.Jwt: {status: classical-only, note: JWT with RSA/ECDSA/HMAC only}
