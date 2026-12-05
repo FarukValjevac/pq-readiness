@@ -22,7 +22,7 @@ uv run pq-readiness --help
 
 | Command | What it does |
 | --- | --- |
-| `pq-readiness domain HOST [HOST …]` | Show the TLS version and negotiated key-exchange group of each domain, and whether it is post-quantum. Exit code 1 if any host is not post-quantum or unreachable. |
+| `pq-readiness domain HOST [HOST …]` | Show the TLS version and negotiated key-exchange group of each domain, whether it is post-quantum, and each certificate in the chain (key type, curve or size, signature algorithm, expiry). Exit code 1 if any host is not post-quantum or unreachable. |
 | `pq-readiness repo [PATH]` | Find cryptography and crypto libraries in a codebase (not implemented yet) |
 
 ## Development

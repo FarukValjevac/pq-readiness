@@ -118,3 +118,19 @@ def test_live_probe_of_a_post_quantum_host() -> None:
 
 def test_python_build_has_group_support() -> None:
     assert hasattr(ssl.SSLContext, "set_groups")
+
+
+def test_parse_pem_chain_keeps_order() -> None:
+    import base64
+
+    blocks = [base64.encodebytes(payload).decode() for payload in (b"leaf-der", b"intermediate-der")]
+    output = "".join(
+        f"depth={i}\n-----BEGIN CERTIFICATE-----\n{b64}-----END CERTIFICATE-----\n" for i, b64 in enumerate(blocks)
+    )
+    assert tls.parse_pem_chain(output) == (b"leaf-der", b"intermediate-der")
+
+
+@network
+def test_live_probe_returns_the_chain() -> None:
+    result = tls.probe("cloudflare.com")
+    assert len(result.chain) >= 2

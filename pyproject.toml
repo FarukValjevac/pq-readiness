@@ -5,7 +5,9 @@ description = "Check domains and codebases for post-quantum readiness: TLS key e
 readme = "README.md"
 requires-python = ">=3.15"
 license = "MIT"
-dependencies = []
+dependencies = [
+    "cryptography>=51.0.1",
+]
 
 [project.scripts]
 pq-readiness = "pq_readiness.cli:main"
