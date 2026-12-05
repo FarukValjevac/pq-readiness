@@ -112,8 +112,8 @@ open-source JWT libraries, by contrast, show 60 and 96 occurrences of classical 
 
 ```sh
 uv tool install git+https://github.com/FarukValjevac/pq-readiness@v0.1.0
-pq-readiness domain <domains> --markdown report.md --cbom domains.cbom.json
-pq-readiness repo <path> --cbom inventory.cbom.json --sarif findings.sarif
+pq-readiness domain <domains> --cbom     # reports/domains-report.md and domains.cbom.json
+pq-readiness repo <path> --cbom --sarif # reports/<folder>-report.md, .cbom.json and .sarif
 ```
 
 Python 3.15, OpenSSL 3.5 or newer. Results include the TLS stack used (`via python` or `via openssl`).
