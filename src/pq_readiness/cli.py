@@ -7,11 +7,13 @@ could not be checked · 2 usage error.
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
+from .cbom import build_cbom
 from .libraries import find_libraries
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_terminal, worst
 from .rules import load_rules
@@ -32,10 +34,12 @@ def build_parser() -> argparse.ArgumentParser:
     domain = commands.add_parser("domain", help="check the TLS key exchange and certificates of one or more domains")
     domain.add_argument("hosts", nargs="+", metavar="HOST", help="domain name, optionally with :port")
     domain.add_argument("--markdown", type=Path, metavar="FILE", help="also write the report as Markdown")
+    domain.add_argument("--cbom", type=Path, metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
 
     repo = commands.add_parser("repo", help="find cryptography and crypto libraries in a codebase")
     repo.add_argument("path", nargs="?", default=".", type=Path, help="folder to scan (default: current folder)")
     repo.add_argument("--rules", type=Path, action="append", default=[], metavar="FILE", help="extra rule file")
+    repo.add_argument("--cbom", type=Path, metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
     return parser
 
 
@@ -49,23 +53,30 @@ def assess_domains(hosts: Sequence[str]) -> list[Assessment]:
     return assessments
 
 
-def check_domains(hosts: Sequence[str], markdown: Path | None = None) -> int:
+def write_cbom(path: Path | None, bom: dict[str, object]) -> None:
+    if path:
+        path.write_text(json.dumps(bom, indent=2) + "\n")
+        print(f"CBOM written to {path}")
+
+
+def check_domains(hosts: Sequence[str], markdown: Path | None = None, cbom: Path | None = None) -> int:
     assessments = assess_domains(hosts)
     print(render_terminal(assessments), end="")
     if markdown:
         markdown.write_text(render_markdown(assessments))
         print(f"Markdown report written to {markdown}")
+    write_cbom(cbom, build_cbom(assessments=assessments))
     return EXIT_CODES[worst(assessments)]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "domain":
-        return check_domains(args.hosts, args.markdown)
-    return check_repo(args.path, args.rules)
+        return check_domains(args.hosts, args.markdown, args.cbom)
+    return check_repo(args.path, args.rules, args.cbom)
 
 
-def check_repo(path: Path, extra_rules: list[Path]) -> int:
+def check_repo(path: Path, extra_rules: list[Path], cbom: Path | None = None) -> int:
     """Exit code 0 when nothing needs action, 1 otherwise."""
     if not path.is_dir():
         print(f"{path} is not a folder", file=sys.stderr)
@@ -79,6 +90,7 @@ def check_repo(path: Path, extra_rules: list[Path]) -> int:
     for lib in libraries:
         print(f"  {lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}  ({lib.file}) {lib.note}")
     action = [lib for lib in libraries if lib.needs_action]
+    write_cbom(cbom, build_cbom(findings, libraries))
     print(f"{len(findings)} finding(s) in code, {len(action)} of {len(libraries)} crypto librar(ies) need action")
     return 1 if findings or action else 0
 
