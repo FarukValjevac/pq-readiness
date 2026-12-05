@@ -104,7 +104,7 @@ another folder, or give a file name to an option to write somewhere else.
 
 Add your own code rules with `--rules my-rules.yaml` (format in `src/pq_readiness/rules.py`).
 
-### Only fail on new findings (baseline)
+### 5. Only fail on new findings (baseline)
 
 ```sh
 pq-readiness repo . --write-baseline .pq-readiness-baseline.json   # accept today's state once, commit the file
@@ -113,7 +113,7 @@ pq-readiness repo . --baseline .pq-readiness-baseline.json         # from now on
 
 Fingerprints ignore line numbers, so moving code around doesn't create "new" findings.
 
-### Migration plan (optional)
+### 6. Migration plan (optional)
 
 `repo --plan` sends the inventory (rule, algorithm, file and line, never the code itself) to an
 OpenAI-compatible model and writes a step-by-step plan. Every id the plan cites is checked against the inventory,
@@ -125,7 +125,7 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 | `PQ_LLM_MODEL` | `qwen2.5-coder:3b` |
 | `PQ_LLM_API_KEY` | empty (set it for hosted APIs) |
 
-### GitHub Action
+### 7. In CI: GitHub Action
 
 ```yaml
 - uses: actions/checkout@v4
