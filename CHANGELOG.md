@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Upcoming deadlines: published dates (Chrome's P-256 CA distrust on 2027-03-15, NIST IR 8547 draft 2031/2035) in a
+  data file, matched against certificates and code findings, with days left and the fix.
+- New verdict "ready, action needed by DATE" for domains that are ready today but hit a deadline within `--horizon`
+  days (default 365); exit code 1.
+
 ## 0.2.0 (2026-12-05)
 
 - Both commands write a Markdown report with the same layout on every run.
