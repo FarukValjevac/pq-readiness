@@ -1,4 +1,4 @@
-# pq-readiness
+# Post-quantum readiness
 
 **Is your website, API or codebase ready for post-quantum cryptography, and will it still be next year?** pq-readiness
 exposes what is fine today but has to change soon: it checks domains and code, shows published deadlines with the days
