@@ -19,6 +19,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "types-pyyaml>=6.0.12.20261122",
+    "cyclonedx-python-lib[json-validation]>=11.14.0",
 ]
 
 [build-system]
