@@ -67,3 +67,5 @@ uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
 Both commands write a [CycloneDX 1.6 CBOM](https://cyclonedx.org/capabilities/cbom/) with `--cbom FILE`: the standard format for a cryptography inventory.
 
 `repo --sarif FILE` writes SARIF 2.1.0, which GitHub code scanning shows as alerts.
+
+Repo findings are grouped by urgency: key exchange first (recorded traffic can be decrypted later), then long-lived keys, certificates, signatures and protocol settings. Each finding shows its fix.
