@@ -79,4 +79,8 @@ Repo findings are grouped by urgency: key exchange first (recorded traffic can b
     path: .                  # folder to scan
     upload-sarif: "true"     # show findings in GitHub code scanning (public repos or GitHub Advanced Security)
     fail-on-findings: "true"
+    baseline: .pq-readiness-baseline.json   # optional: only new findings fail
 ```
+
+Accept the current state once with `pq-readiness repo . --write-baseline .pq-readiness-baseline.json` and commit the
+file. From then on a pull request fails only when it adds new non-quantum-safe cryptography.
