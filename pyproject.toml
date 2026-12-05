@@ -1,6 +1,6 @@
 [project]
 name = "pq-readiness"
-version = "0.1.0"
+version = "0.2.0"
 description = "Check domains and codebases for post-quantum readiness: TLS key exchange, certificates and cryptography in code."
 readme = "README.md"
 requires-python = ">=3.15"
