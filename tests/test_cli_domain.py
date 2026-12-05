@@ -38,4 +38,4 @@ def test_markdown_file_is_written(tmp_path: Path, capsys: pytest.CaptureFixture[
     target = tmp_path / "report.md"
     assert cli.main(["domain", "pq.example", "--markdown", str(target)]) == 0
     assert "| pq.example:443 | **ready** |" in target.read_text()
-    assert f"Markdown report written to {target}" in capsys.readouterr().out
+    assert f"Report written to {target}" in capsys.readouterr().out
