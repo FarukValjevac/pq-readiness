@@ -28,7 +28,7 @@ Requires [uv](https://docs.astral.sh/uv/). Python 3.15 is installed automaticall
 `ssl` module can request and report TLS key-exchange groups.
 
 ```sh
-uv tool install git+https://github.com/FarukValjevac/pq-readiness@v0.2.0
+uv tool install git+https://github.com/FarukValjevac/pq-readiness@v0.3.0
 pq-readiness --version
 ```
 
@@ -148,7 +148,7 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: FarukValjevac/pq-readiness@v0.2.0
+- uses: FarukValjevac/pq-readiness@v0.3.0
   with:
     path: .
     baseline: .pq-readiness-baseline.json   # optional: only new findings fail
