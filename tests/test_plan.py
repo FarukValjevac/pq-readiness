@@ -28,3 +28,19 @@ def test_generate_passes_the_inventory_to_the_model() -> None:
 
     plan = generate(inventory([Finding(RULE, "auth.py", 4, "")], []), model)
     assert plan == "1. Replace RSA [F1]" and '"where": "auth.py:4"' in seen[0]
+
+
+def test_grounded_plan_passes_unchanged() -> None:
+    from pq_readiness.plan import with_grounding_note
+
+    items = inventory([Finding(RULE, "auth.py", 4, "")], [])
+    assert with_grounding_note("1. Replace RSA [F1]", items) == ("1. Replace RSA [F1]", True)
+
+
+def test_invented_and_missing_ids_are_flagged() -> None:
+    from pq_readiness.plan import check_grounding, with_grounding_note
+
+    items = inventory([Finding(RULE, "a.py", 1, ""), Finding(RULE, "b.py", 2, "")], [])
+    assert check_grounding("Fix [F1] and [F7]", items) == (["F7"], ["F2"])
+    text, grounded = with_grounding_note("Fix [F1] and [F7]", items)
+    assert not grounded and "F7" in text and "Not covered: F2 RSA key (RSA) at b.py:2" in text

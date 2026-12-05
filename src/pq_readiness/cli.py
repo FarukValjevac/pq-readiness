@@ -114,8 +114,11 @@ def check_repo(
     write_json(sarif, build_sarif(findings, libraries), "SARIF")
     if plan_file:
         try:
-            plan_file.write_text(plan.generate(plan.inventory(findings, libraries), plan.openai_compatible()))
-            print(f"Migration plan written to {plan_file}")
+            items = plan.inventory(findings, libraries)
+            text, grounded = plan.with_grounding_note(plan.generate(items, plan.openai_compatible()), items)
+            plan_file.write_text(text)
+            note = "" if grounded else " (with a coverage note: the model missed or invented items)"
+            print(f"Migration plan written to {plan_file}{note}")
         except OSError as error:
             print(
                 f"Migration plan failed: {error}. Is the model endpoint running? See PQ_LLM_BASE_URL.", file=sys.stderr

@@ -95,3 +95,5 @@ OpenAI-compatible model and writes a step-by-step migration plan. Default: a loc
 | `PQ_LLM_BASE_URL` | `http://localhost:11434/v1` (Ollama) |
 | `PQ_LLM_MODEL` | `qwen2.5-coder:3b` |
 | `PQ_LLM_API_KEY` | empty (set it for hosted APIs) |
+
+The plan is checked automatically: every id it cites must exist in the inventory and every high-severity item must be covered. If not, pq-readiness appends a coverage note listing what the model missed or invented.
