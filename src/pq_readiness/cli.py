@@ -17,6 +17,7 @@ from .cbom import build_cbom
 from .libraries import find_libraries
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_terminal, worst
 from .rules import load_rules
+from .sarif import build_sarif
 from .scanner import scan
 from .tls import ProbeError, probe
 
@@ -40,6 +41,7 @@ def build_parser() -> argparse.ArgumentParser:
     repo.add_argument("path", nargs="?", default=".", type=Path, help="folder to scan (default: current folder)")
     repo.add_argument("--rules", type=Path, action="append", default=[], metavar="FILE", help="extra rule file")
     repo.add_argument("--cbom", type=Path, metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
+    repo.add_argument("--sarif", type=Path, metavar="FILE", help="also write SARIF 2.1.0 for GitHub code scanning")
     return parser
 
 
@@ -53,10 +55,10 @@ def assess_domains(hosts: Sequence[str]) -> list[Assessment]:
     return assessments
 
 
-def write_cbom(path: Path | None, bom: dict[str, object]) -> None:
+def write_json(path: Path | None, data: dict[str, object], label: str) -> None:
     if path:
-        path.write_text(json.dumps(bom, indent=2) + "\n")
-        print(f"CBOM written to {path}")
+        path.write_text(json.dumps(data, indent=2) + "\n")
+        print(f"{label} written to {path}")
 
 
 def check_domains(hosts: Sequence[str], markdown: Path | None = None, cbom: Path | None = None) -> int:
@@ -65,7 +67,7 @@ def check_domains(hosts: Sequence[str], markdown: Path | None = None, cbom: Path
     if markdown:
         markdown.write_text(render_markdown(assessments))
         print(f"Markdown report written to {markdown}")
-    write_cbom(cbom, build_cbom(assessments=assessments))
+    write_json(cbom, build_cbom(assessments=assessments), "CBOM")
     return EXIT_CODES[worst(assessments)]
 
 
@@ -73,10 +75,10 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "domain":
         return check_domains(args.hosts, args.markdown, args.cbom)
-    return check_repo(args.path, args.rules, args.cbom)
+    return check_repo(args.path, args.rules, args.cbom, args.sarif)
 
 
-def check_repo(path: Path, extra_rules: list[Path], cbom: Path | None = None) -> int:
+def check_repo(path: Path, extra_rules: list[Path], cbom: Path | None = None, sarif: Path | None = None) -> int:
     """Exit code 0 when nothing needs action, 1 otherwise."""
     if not path.is_dir():
         print(f"{path} is not a folder", file=sys.stderr)
@@ -90,7 +92,8 @@ def check_repo(path: Path, extra_rules: list[Path], cbom: Path | None = None) ->
     for lib in libraries:
         print(f"  {lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}  ({lib.file}) {lib.note}")
     action = [lib for lib in libraries if lib.needs_action]
-    write_cbom(cbom, build_cbom(findings, libraries))
+    write_json(cbom, build_cbom(findings, libraries), "CBOM")
+    write_json(sarif, build_sarif(findings, libraries), "SARIF")
     print(f"{len(findings)} finding(s) in code, {len(action)} of {len(libraries)} crypto librar(ies) need action")
     return 1 if findings or action else 0
 

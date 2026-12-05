@@ -23,7 +23,7 @@ uv run pq-readiness --help
 | Command | What it does |
 | --- | --- |
 | `pq-readiness domain HOST [HOST …] [--markdown FILE] [--cbom FILE]` | Check each domain's TLS key exchange and certificate chain and give a verdict: ready, partly ready or not ready. `--markdown` also writes the report as Markdown. |
-| `pq-readiness repo [PATH] [--rules FILE] [--cbom FILE]` | Find cryptography in code (JWT algorithms, RSA/ECDSA/ECDH, TLS settings, SSH keys) and crypto libraries in npm, Python, Maven and NuGet lockfiles. Exit code 1 if anything needs action. |
+| `pq-readiness repo [PATH] [--rules FILE] [--cbom FILE] [--sarif FILE]` | Find cryptography in code (JWT algorithms, RSA/ECDSA/ECDH, TLS settings, SSH keys) and crypto libraries in npm, Python, Maven and NuGet lockfiles. Exit code 1 if anything needs action. |
 
 ### How a domain is judged
 
@@ -65,3 +65,5 @@ uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
 ```
 
 Both commands write a [CycloneDX 1.6 CBOM](https://cyclonedx.org/capabilities/cbom/) with `--cbom FILE`: the standard format for a cryptography inventory.
+
+`repo --sarif FILE` writes SARIF 2.1.0, which GitHub code scanning shows as alerts.

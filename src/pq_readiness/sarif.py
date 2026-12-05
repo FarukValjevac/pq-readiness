@@ -1,0 +1,76 @@
+"""SARIF 2.1.0 for GitHub code scanning: one result per code finding and per library that needs action."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from . import __version__
+from .libraries import Library
+from .scanner import Finding
+
+_LEVEL = {"high": "error", "medium": "warning", "low": "note"}
+_SECURITY_SEVERITY = {"high": "8.0", "medium": "5.0", "low": "2.0"}
+
+
+def _result(rule_id: str, level: str, message: str, uri: str, line: int) -> dict[str, Any]:
+    return {
+        "ruleId": rule_id,
+        "level": level,
+        "message": {"text": message},
+        "locations": [{"physicalLocation": {"artifactLocation": {"uri": uri}, "region": {"startLine": line}}}],
+    }
+
+
+def build_sarif(findings: list[Finding], libraries: list[Library] | None = None) -> dict[str, Any]:
+    rules: dict[str, dict[str, Any]] = {}
+    results = []
+    for f in findings:
+        r = f.rule
+        rules.setdefault(
+            r.id,
+            {
+                "id": r.id,
+                "name": r.title,
+                "shortDescription": {"text": r.title},
+                "help": {"text": r.fix},
+                "properties": {
+                    "tags": ["security", "post-quantum", r.category],
+                    "security-severity": _SECURITY_SEVERITY[r.severity],
+                },
+            },
+        )
+        results.append(_result(r.id, _LEVEL[r.severity], f"{r.title} ({r.algorithm}). {r.fix}", f.path, f.line))
+    for lib in libraries or []:
+        if not lib.needs_action:
+            continue
+        rule_id = f"library-{lib.status}"
+        rules.setdefault(
+            rule_id,
+            {
+                "id": rule_id,
+                "name": "Crypto library without post-quantum support"
+                if lib.status == "classical-only"
+                else "Crypto library to upgrade",
+                "shortDescription": {"text": f"Crypto library: {lib.status}"},
+                "help": {"text": "Check the library's post-quantum roadmap or move to a library with ML-KEM / ML-DSA."},
+                "properties": {"tags": ["security", "post-quantum", "dependency"], "security-severity": "5.0"},
+            },
+        )
+        results.append(_result(rule_id, "warning", f"{lib.name} {lib.version}: {lib.note}", lib.file, 1))
+    return {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "pq-readiness",
+                        "version": __version__,
+                        "informationUri": "https://github.com/FarukValjevac/pq-readiness",
+                        "rules": list(rules.values()),
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
