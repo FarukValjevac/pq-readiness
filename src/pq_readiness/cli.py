@@ -10,10 +10,12 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from datetime import date
 from pathlib import Path
 
 from . import __version__, baseline, plan
 from .cbom import build_cbom
+from .deadlines import upcoming_for_algorithm
 from .libraries import find_libraries
 from .output import DEFAULT_FOLDER, target
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_repo_markdown, render_terminal, worst
@@ -22,7 +24,13 @@ from .sarif import build_sarif
 from .scanner import URGENCY_LABEL, rank, scan
 from .tls import ProbeError, probe
 
-EXIT_CODES = {Verdict.READY: 0, Verdict.PARTLY_READY: 1, Verdict.NOT_READY: 1, Verdict.ERROR: 3}
+EXIT_CODES = {
+    Verdict.READY: 0,
+    Verdict.ACTION_NEEDED: 1,
+    Verdict.PARTLY_READY: 1,
+    Verdict.NOT_READY: 1,
+    Verdict.ERROR: 3,
+}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -109,6 +117,8 @@ def check_repo(args: argparse.Namespace) -> int:
             print(f"\n{URGENCY_LABEL[section]}")
         print(f"  {f.path}:{f.line}  [{f.rule.severity}] {f.rule.title} ({f.rule.algorithm})\n    {f.snippet}")
         print(f"    fix: {f.rule.fix}")
+        for d in upcoming_for_algorithm(f.rule.algorithm, date.today()):
+            print(f"    deadline: {d.date.isoformat()} ({d.status}) {d.title}")
     libraries = find_libraries(path)
     if libraries:
         print("\nCrypto libraries:")
