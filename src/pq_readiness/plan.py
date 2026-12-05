@@ -74,3 +74,30 @@ def openai_compatible() -> Model:
 
 def generate(items: list[dict[str, str]], model: Model) -> str:
     return model(PROMPT.format(inventory=json.dumps(items, indent=1)))
+
+
+def check_grounding(plan: str, items: list[dict[str, str]]) -> tuple[list[str], list[str]]:
+    """(ids the plan invents, high-severity ids the plan leaves out)."""
+    import re
+
+    known = {i["id"] for i in items}
+    mentioned = set(re.findall(r"\bF\d+\b", plan))
+    invented = sorted(mentioned - known, key=lambda x: int(x[1:]))
+    missing = [i["id"] for i in items if i["severity"] == "high" and i["id"] not in mentioned]
+    return invented, missing
+
+
+def with_grounding_note(plan: str, items: list[dict[str, str]]) -> tuple[str, bool]:
+    """The plan plus a coverage note when it isn't grounded; the flag says whether it is."""
+    invented, missing = check_grounding(plan, items)
+    if not invented and not missing:
+        return plan, True
+    note = ["", "---", "", "**Coverage check (added by pq-readiness):**"]
+    if invented:
+        note.append(
+            f"- The plan refers to ids that are not in the inventory: {', '.join(invented)}. Ignore those parts."
+        )
+    for item_id in missing:
+        item = next(i for i in items if i["id"] == item_id)
+        note.append(f"- Not covered: {item_id} {item['what']} at {item['where']}. Fix: {item['fix']}")
+    return plan.rstrip() + "\n" + "\n".join(note) + "\n", False
