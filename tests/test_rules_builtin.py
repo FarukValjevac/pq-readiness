@@ -39,3 +39,15 @@ def test_rule(rule_id: str, file: str, hit: str, miss: str) -> None:
 
 def test_every_rule_has_a_case() -> None:
     assert {c[0] for c in CASES} == set(RULES)
+
+
+def test_sample_app_has_exactly_the_expected_findings() -> None:
+    from pq_readiness.scanner import scan
+
+    found = {(f.path, f.line, f.rule.id) for f in scan(Path(__file__).parent / "fixtures" / "sample-app", load_rules())}
+    assert found == {
+        ("auth.py", 4, "rsa-keygen"),
+        ("auth.py", 5, "jwt-rsa"),
+        ("nginx.conf", 2, "tls-legacy-protocol"),
+        ("nginx.conf", 3, "tls-classical-groups"),
+    }
