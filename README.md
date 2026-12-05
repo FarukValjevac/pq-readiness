@@ -1,7 +1,8 @@
 # pq-readiness
 
-**Is your website, API or codebase ready for post-quantum cryptography?** pq-readiness checks domains and code and
-tells you what has to change first.
+**Is your website, API or codebase ready for post-quantum cryptography, and will it still be next year?** pq-readiness
+exposes what is fine today but has to change soon: it checks domains and code, shows published deadlines with the days
+left, and tells you what to change first.
 
 ## The problem
 
@@ -55,11 +56,29 @@ github.com:443  NOT READY
 | Verdict | Meaning |
 | --- | --- |
 | **ready** | TLS 1.3 with a post-quantum key exchange (e.g. `X25519MLKEM768`) and a verified certificate chain |
+| **ready, action needed by DATE** | ready today, but a published deadline within the horizon (default 365 days) affects the chain |
 | **partly ready** | post-quantum key exchange, but a pre-standard Kyber draft, TLS 1.2 or an unverified chain |
 | **not ready** | classical key exchange (`x25519`, `secp256r1`, …) |
 
-Certificates are listed but don't change the verdict: browsers don't accept post-quantum certificates yet, so every
-public certificate is still classical.
+Certificates are listed but only change the verdict through a deadline: browsers don't accept post-quantum
+certificates yet, so every public certificate is still classical.
+
+### Today vs. soon: deadlines
+
+pq-readiness looks at two time horizons. The verdict measures **today's exposure** (the key exchange, which recorded
+traffic depends on). **Upcoming deadlines** show what is acceptable today but stops being acceptable on a published
+date, with the days left and the fix:
+
+```
+www.faruk-valjevac.at:443  READY, ACTION NEEDED BY 2027-03-15
+  upcoming 2027-03-15 (100 days, announced)  Chrome stops trusting certificate authority keys on ECDSA P-256: WE1 (ECDSA P-256)
+           fix: Get a certificate whose chain has no CA key on P-256 before the date; ask your certificate authority, hosting or CDN provider.
+```
+
+Deadlines live in [`src/pq_readiness/deadlines.yaml`](src/pq_readiness/deadlines.yaml): Chrome's distrust of P-256 CA
+keys (15 March 2027) and NIST IR 8547 (draft: 112-bit RSA/ECC deprecated from 2031, quantum-vulnerable algorithms
+disallowed from 2035). Adding a new one needs no code change. `--horizon DAYS` sets how close a deadline must be to
+count as "action needed" (default 365). Code findings show the deadlines that apply to their algorithm.
 
 ### 3. Scan a codebase
 
@@ -141,7 +160,7 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 | Code | `domain` | `repo` |
 | --- | --- | --- |
 | 0 | all domains ready | nothing needs action (or nothing new compared with the baseline) |
-| 1 | a domain is partly ready or not ready | findings or libraries need action |
+| 1 | a domain needs action, is partly ready or not ready | findings or libraries need action |
 | 2 | wrong usage | wrong usage |
 | 3 | a domain could not be checked | |
 

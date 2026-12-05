@@ -63,6 +63,12 @@ libraries: classical-only, post-quantum from a given version, or post-quantum li
 | partly ready | pre-standard Kyber draft, TLS 1.2, or an unverified chain | intent is visible, but the protection is outdated or unverifiable |
 | not ready | classical group | recorded traffic is exposed |
 
+A second, time-based axis sits on top of the verdict: **published deadlines** (`deadlines.yaml`). A domain that is
+ready today but whose chain is affected by a deadline within the horizon (default 365 days) becomes **ready, action
+needed by DATE**. This separates today's exposure from changes that are already scheduled: on 15 March 2027 Chrome
+stops trusting CA keys on ECDSA P-256, and NIST IR 8547 (draft) deprecates 112-bit RSA/ECC from 2031 and disallows
+quantum-vulnerable algorithms from 2035.
+
 Certificates do not change the verdict. A forged certificate only helps an attacker in real time, after a quantum
 computer exists, and browsers don't accept post-quantum certificates yet, so every public chain is classical today.
 They are reported so that long-lived CA keys can be planned for.
@@ -85,14 +91,17 @@ Code findings are ranked by the same logic: **key exchange** (exposed today) →
 
 ## 6. Example measurement (5 December 2026)
 
-Twelve domains, measured from Vienna with pq-readiness 0.1.0:
+Twelve domains, measured from Vienna with pq-readiness 0.3.0:
 
 | Domain | Key exchange | Verdict |
 | --- | --- | --- |
-| www.faruk-valjevac.at, cloudflare.com, www.google.com, www.microsoft.com, www.apple.com, www.amazon.com, www.oesterreich.gv.at, www.bundeskanzleramt.gv.at | X25519MLKEM768 | ready |
-| github.com, www.orf.at, www.derstandard.at, www.wien.gv.at | classical | not ready |
+| www.microsoft.com, www.apple.com, www.amazon.com, www.oesterreich.gv.at, www.bundeskanzleramt.gv.at | X25519MLKEM768 | ready |
+| www.faruk-valjevac.at, www.google.com, cloudflare.com | X25519MLKEM768 | ready, action needed by 2027-03-15 (P-256 intermediate CA) |
+| github.com, www.orf.at, www.derstandard.at, www.wien.gv.at | classical | not ready (github.com's chain also has a P-256 CA) |
 
-All twelve certificate chains are classical (ECDSA or RSA), as expected. Scans of seven of the author's application
+Eight of twelve domains already use a hybrid post-quantum key exchange, but three of those eight, and four of the
+twelve chains overall, depend on a P-256 CA key that Chrome plans to distrust in about 100 days. A check of today's
+state alone would have called them finished. All twelve certificate chains are classical (ECDSA or RSA), as expected. Scans of seven of the author's application
 repositories found no direct cryptography in code: in typical application code, the exposure sits in the hosting
 (TLS termination) and in dependencies (one classical-only library, `node-forge`), not in the code itself. Two
 open-source JWT libraries, by contrast, show 60 and 96 occurrences of classical signatures and key handling.

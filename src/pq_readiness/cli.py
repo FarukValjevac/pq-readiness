@@ -44,6 +44,13 @@ def build_parser() -> argparse.ArgumentParser:
     domain = commands.add_parser("domain", help="check the TLS key exchange and certificates of one or more domains")
     domain.add_argument("hosts", nargs="+", metavar="HOST", help="domain name, optionally with :port")
     _outputs(domain)
+    domain.add_argument(
+        "--horizon",
+        type=int,
+        default=365,
+        metavar="DAYS",
+        help="a deadline within this many days turns 'ready' into 'ready, action needed' (default: 365)",
+    )
 
     repo = commands.add_parser("repo", help="find cryptography and crypto libraries in a codebase")
     repo.add_argument("path", nargs="?", default=".", type=Path, help="folder to scan (default: current folder)")
@@ -68,11 +75,11 @@ def _outputs(command: argparse.ArgumentParser) -> None:
     command.add_argument("--cbom", nargs="?", const="", metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
 
 
-def assess_domains(hosts: Sequence[str]) -> list[Assessment]:
+def assess_domains(hosts: Sequence[str], horizon: int = 365) -> list[Assessment]:
     assessments: list[Assessment] = []
     for host in hosts:
         try:
-            assessments.append(assess(probe(host)))
+            assessments.append(assess(probe(host), horizon=horizon))
         except ProbeError as error:
             assessments.append(failed(host, str(error)))
     return assessments
@@ -88,7 +95,7 @@ def write_json(path: Path, data: dict[str, object], label: str) -> None:
 
 
 def check_domains(args: argparse.Namespace) -> int:
-    assessments = assess_domains(args.hosts)
+    assessments = assess_domains(args.hosts, args.horizon)
     print(render_terminal(assessments), end="")
     write(target(args.out, args.markdown, "domains-report.md"), render_markdown(assessments), "Report")
     if args.cbom is not None:
