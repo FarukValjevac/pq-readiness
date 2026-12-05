@@ -1,0 +1,32 @@
+[project]
+name = "pq-readiness"
+version = "0.0.1"
+description = "Check domains and codebases for post-quantum readiness: TLS key exchange, certificates and cryptography in code."
+readme = "README.md"
+requires-python = ">=3.15"
+license = "MIT"
+dependencies = []
+
+[project.scripts]
+pq-readiness = "pq_readiness.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.8", "mypy>=1.13"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["network: needs internet access (skipped unless PQ_NETWORK_TESTS=1)"]
