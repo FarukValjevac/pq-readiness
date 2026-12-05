@@ -19,32 +19,33 @@ cryptography is used**, and most teams don't have one. pq-readiness builds it in
 
 The method, the classification and its limits are described in [docs/approach.md](docs/approach.md).
 
-## Quick start
+## How to use
 
-Requires [uv](https://docs.astral.sh/uv/). Python 3.15 is installed automatically; it is the first Python whose
+### 1. Install (once)
+
+Requires [uv](https://docs.astral.sh/uv/). Python 3.15 is installed automatically: it is the first Python whose
 `ssl` module can request and report TLS key-exchange groups.
 
 ```sh
 uv tool install git+https://github.com/FarukValjevac/pq-readiness@v0.1.0
-pq-readiness domain www.example.com
-pq-readiness repo ~/code/my-app
+pq-readiness --version
 ```
 
-## How to use
+The `pq-readiness` command now works in every folder. Update later with `uv tool upgrade pq-readiness`.
 
-### Check domains
+### 2. Check a website or API
 
 ```sh
-pq-readiness domain www.faruk-valjevac.at github.com --markdown report.md --cbom domains.cbom.json
+pq-readiness domain www.example.com api.example.com
 ```
+
+The result is printed and saved as `reports/domains-report.md`.
 
 ```
 www.faruk-valjevac.at:443  READY
   TLS     TLSv1.3  X25519MLKEM768  (hybrid post-quantum)  via python
   cert   leaf   www.faruk-valjevac.at  ECDSA P-256  ecdsa-with-SHA256  expires 2027-02-27 (84 days)  quantum-vulnerable
-  cert   CA     WE1  ECDSA P-256  ecdsa-with-SHA384  expires 2029-02-20 (807 days)  quantum-vulnerable
   - Key exchange X25519MLKEM768 is hybrid post-quantum.
-  - Certificates use ECDSA P-256, ECDSA P-384 (quantum-vulnerable, as is all of today's web PKI); …
 
 github.com:443  NOT READY
   TLS     TLSv1.3  x25519  (classical)  via python
@@ -60,11 +61,17 @@ github.com:443  NOT READY
 Certificates are listed but don't change the verdict: browsers don't accept post-quantum certificates yet, so every
 public certificate is still classical.
 
-### Scan a codebase
+### 3. Scan a codebase
+
+Run it from anywhere and point it at the project folder:
 
 ```sh
-pq-readiness repo ~/code/my-app --cbom inventory.cbom.json --sarif findings.sarif
+pq-readiness repo ~/code/my-app
 ```
+
+The result is printed and saved as `reports/my-app-report.md`: findings grouped by urgency (key exchange, long-lived
+keys, certificates, signatures, protocol settings), each with its fix, plus the crypto libraries from the lockfiles
+(`package-lock.json`, `uv.lock`, `poetry.lock`, `requirements*.txt`, `pom.xml`, `packages.lock.json`).
 
 ```
 1. Key exchange: recorded traffic can be decrypted later
@@ -75,22 +82,27 @@ pq-readiness repo ~/code/my-app --cbom inventory.cbom.json --sarif findings.sari
 2. Long-lived keys
   auth.py:4  [high] RSA key generation or use (RSA)
     …
-
+Report written to reports/my-app-report.md
 4 finding(s) in code, 0 of 0 crypto librar(ies) need action
 ```
 
-Findings are grouped by urgency (key exchange, long-lived keys, certificates, signatures, protocol settings), each
-with its fix. Lockfiles read: `package-lock.json`, `uv.lock`, `poetry.lock`, `requirements*.txt`, `pom.xml`,
-`packages.lock.json`. Add your own rules with `--rules my-rules.yaml` (format in `src/pq_readiness/rules.py`).
+No findings is a good result: most application code doesn't use cryptography directly; TLS is usually handled by
+the hosting and the libraries.
 
-### Outputs
+### 4. Find your results
 
-| Option | Output |
-| --- | --- |
-| `domain … --markdown FILE` | the report as Markdown |
-| `--cbom FILE` (both commands) | [CycloneDX 1.6 CBOM](https://cyclonedx.org/capabilities/cbom/), the standard format for a cryptography inventory |
-| `repo … --sarif FILE` | SARIF 2.1.0 for GitHub code scanning |
-| `repo … --plan FILE` | a migration plan written by an LLM (see below) |
+Everything a run creates goes into a `reports/` folder in the directory you ran the command from. The folder ignores
+itself in Git (it contains a `.gitignore` with `*`), so reports are never committed by accident. Use `--out DIR` for
+another folder, or give a file name to an option to write somewhere else.
+
+| File | Created by | What it is for |
+| --- | --- | --- |
+| `domains-report.md`, `<folder>-report.md` | every run | the readable report |
+| `*.cbom.json` | `--cbom` | [CycloneDX 1.6 CBOM](https://cyclonedx.org/capabilities/cbom/), the standard cryptography inventory for tools and audits |
+| `<folder>.sarif` | `repo --sarif` | SARIF 2.1.0, shown as alerts by GitHub code scanning |
+| `<folder>-plan.md` | `repo --plan` | a migration plan written by an LLM (see below) |
+
+Add your own code rules with `--rules my-rules.yaml` (format in `src/pq_readiness/rules.py`).
 
 ### Only fail on new findings (baseline)
 
@@ -103,7 +115,7 @@ Fingerprints ignore line numbers, so moving code around doesn't create "new" fin
 
 ### Migration plan (optional)
 
-`repo --plan plan.md` sends the inventory (rule, algorithm, file and line, never the code itself) to an
+`repo --plan` sends the inventory (rule, algorithm, file and line, never the code itself) to an
 OpenAI-compatible model and writes a step-by-step plan. Every id the plan cites is checked against the inventory,
 and every high-severity item must be covered; otherwise a coverage note is appended.
 
