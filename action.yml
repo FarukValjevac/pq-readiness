@@ -1,0 +1,42 @@
+name: pq-readiness
+description: Scan a repository for cryptography that is not post-quantum safe and report it as SARIF.
+branding:
+  icon: shield
+  color: blue
+inputs:
+  path:
+    description: Folder to scan
+    default: "."
+  sarif-file:
+    description: Where to write the SARIF report
+    default: pq-readiness.sarif
+  upload-sarif:
+    description: Upload the SARIF report to GitHub code scanning (needs code scanning to be available for the repository)
+    default: "false"
+  fail-on-findings:
+    description: Fail the step when something needs action
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        python-version: "3.15"
+    - name: Scan
+      shell: bash
+      env:
+        SCAN_PATH: ${{ inputs.path }}
+        SARIF_FILE: ${{ inputs.sarif-file }}
+        FAIL: ${{ inputs.fail-on-findings }}
+      run: |
+        set +e
+        uvx --from "$GITHUB_ACTION_PATH" pq-readiness repo "$SCAN_PATH" --sarif "$SARIF_FILE"
+        code=$?
+        if [ "$code" -eq 1 ] && [ "$FAIL" != "true" ]; then code=0; fi
+        exit "$code"
+    - name: Upload SARIF
+      if: always() && inputs.upload-sarif == 'true'
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ inputs.sarif-file }}
+        category: pq-readiness
