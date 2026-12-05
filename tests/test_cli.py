@@ -53,3 +53,15 @@ def test_repo_writes_cbom(tmp_path: Path) -> None:
     out = tmp_path / "cbom.json"
     main(["repo", str(tmp_path), "--cbom", str(out)])
     assert json.loads(out.read_text())["components"][0]["name"] == "RSA"
+
+
+def test_baseline_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    app = tmp_path / "app"
+    app.mkdir()
+    (app / "a.py").write_text('jwt.encode(p, k, algorithm="RS256")\n')
+    base = tmp_path / "b.json"
+    assert main(["repo", str(app), "--write-baseline", str(base)]) == 0
+    assert main(["repo", str(app), "--baseline", str(base)]) == 0
+    (app / "b.py").write_text('jwt.encode(p, k, algorithm="ES256")\n')
+    assert main(["repo", str(app), "--baseline", str(base)]) == 1
+    assert "NEW  b.py:1  JWT signed with ECDSA" in capsys.readouterr().out
