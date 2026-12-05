@@ -39,3 +39,17 @@ def test_markdown_file_is_written(tmp_path: Path, capsys: pytest.CaptureFixture[
     assert cli.main(["domain", "pq.example", "--markdown", str(target)]) == 0
     assert "| pq.example:443 | **ready** |" in target.read_text()
     assert f"Report written to {target}" in capsys.readouterr().out
+
+
+def test_horizon_option_is_passed_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    from pq_readiness.report import Assessment, assess
+
+    seen: list[int] = []
+
+    def spy(result: ProbeResult, today: object = None, horizon: int = 365) -> Assessment:
+        seen.append(horizon)
+        return assess(result, horizon=horizon)
+
+    monkeypatch.setattr(cli, "assess", spy)
+    cli.main(["domain", "pq.example", "--horizon", "30"])
+    assert seen == [30]
