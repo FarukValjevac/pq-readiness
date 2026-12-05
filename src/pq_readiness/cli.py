@@ -13,6 +13,8 @@ from pathlib import Path
 
 from . import __version__
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_terminal, worst
+from .rules import load_rules
+from .scanner import scan
 from .tls import ProbeError, probe
 
 EXIT_CODES = {Verdict.READY: 0, Verdict.PARTLY_READY: 1, Verdict.NOT_READY: 1, Verdict.ERROR: 3}
@@ -31,7 +33,8 @@ def build_parser() -> argparse.ArgumentParser:
     domain.add_argument("--markdown", type=Path, metavar="FILE", help="also write the report as Markdown")
 
     repo = commands.add_parser("repo", help="find cryptography and crypto libraries in a codebase")
-    repo.add_argument("path", nargs="?", default=".", help="folder to scan (default: current folder)")
+    repo.add_argument("path", nargs="?", default=".", type=Path, help="folder to scan (default: current folder)")
+    repo.add_argument("--rules", type=Path, action="append", default=[], metavar="FILE", help="extra rule file")
     return parser
 
 
@@ -58,8 +61,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "domain":
         return check_domains(args.hosts, args.markdown)
-    print(f"`{args.command}` is not implemented yet.", file=sys.stderr)
-    return 2
+    return check_repo(args.path, args.rules)
+
+
+def check_repo(path: Path, extra_rules: list[Path]) -> int:
+    """Exit code 0 without findings, 1 with findings."""
+    if not path.is_dir():
+        print(f"{path} is not a folder", file=sys.stderr)
+        return 2
+    findings = scan(path, load_rules(extra_rules))
+    for f in findings:
+        print(f"{f.path}:{f.line}  [{f.rule.severity}] {f.rule.title} ({f.rule.algorithm})\n    {f.snippet}")
+    print(f"{len(findings)} finding(s)")
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":
