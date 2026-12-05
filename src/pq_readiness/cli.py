@@ -1,14 +1,21 @@
-"""Command line entry point: `pq-readiness domain …` and `pq-readiness repo …`."""
+"""Command line entry point: `pq-readiness domain …` and `pq-readiness repo …`.
+
+Exit codes for `domain`: 0 all domains ready · 1 at least one partly ready or not ready · 3 at least one domain
+could not be checked · 2 usage error.
+"""
 
 from __future__ import annotations
 
 import argparse
 import sys
 from collections.abc import Sequence
+from pathlib import Path
 
 from . import __version__
-from .certs import CertificateInfo, analyse_chain
+from .report import Assessment, Verdict, assess, failed, render_markdown, render_terminal, worst
 from .tls import ProbeError, probe
+
+EXIT_CODES = {Verdict.READY: 0, Verdict.PARTLY_READY: 1, Verdict.NOT_READY: 1, Verdict.ERROR: 3}
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -21,45 +28,36 @@ def build_parser() -> argparse.ArgumentParser:
 
     domain = commands.add_parser("domain", help="check the TLS key exchange and certificates of one or more domains")
     domain.add_argument("hosts", nargs="+", metavar="HOST", help="domain name, optionally with :port")
+    domain.add_argument("--markdown", type=Path, metavar="FILE", help="also write the report as Markdown")
 
     repo = commands.add_parser("repo", help="find cryptography and crypto libraries in a codebase")
     repo.add_argument("path", nargs="?", default=".", help="folder to scan (default: current folder)")
     return parser
 
 
-def describe_certificate(cert: CertificateInfo, index: int) -> str:
-    role = "leaf" if index == 0 else ("CA" if cert.is_ca else "chain")
-    vulnerable = "  quantum-vulnerable" if cert.quantum_vulnerable else ""
-    expiry = f"expires {cert.not_after:%Y-%m-%d} ({cert.days_left()} days)"
-    return (
-        f"{role:5}  {cert.subject}  {cert.key_type} {cert.key_detail}  {cert.signature_algorithm}  {expiry}{vulnerable}"
-    )
-
-
-def check_domains(hosts: Sequence[str]) -> int:
-    """Probe each host and print one line per host. Exit code 1 if any host failed or isn't post-quantum."""
-    worst = 0
+def assess_domains(hosts: Sequence[str]) -> list[Assessment]:
+    assessments: list[Assessment] = []
     for host in hosts:
         try:
-            result = probe(host)
+            assessments.append(assess(probe(host)))
         except ProbeError as error:
-            print(f"{host}: error: {error}")
-            worst = max(worst, 1)
-            continue
-        print(f"{result.host}:{result.port}  {result.tls_version}  {result.group or '?'}  ({result.group_kind})")
-        if not result.certificate_verified:
-            print("  certificate chain could not be verified")
-        for index, cert in enumerate(analyse_chain(result.chain)):
-            print("  " + describe_certificate(cert, index))
-        if not result.post_quantum:
-            worst = max(worst, 1)
-    return worst
+            assessments.append(failed(host, str(error)))
+    return assessments
+
+
+def check_domains(hosts: Sequence[str], markdown: Path | None = None) -> int:
+    assessments = assess_domains(hosts)
+    print(render_terminal(assessments), end="")
+    if markdown:
+        markdown.write_text(render_markdown(assessments))
+        print(f"Markdown report written to {markdown}")
+    return EXIT_CODES[worst(assessments)]
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "domain":
-        return check_domains(args.hosts)
+        return check_domains(args.hosts, args.markdown)
     print(f"`{args.command}` is not implemented yet.", file=sys.stderr)
     return 2
 

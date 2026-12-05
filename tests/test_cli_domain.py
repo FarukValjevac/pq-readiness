@@ -1,9 +1,8 @@
-from datetime import UTC, datetime
+from pathlib import Path
 
 import pytest
 
-from pq_readiness import cli
-from pq_readiness.certs import CertificateInfo
+from pq_readiness import cli, report
 from pq_readiness.tls import ProbeError, ProbeResult
 
 
@@ -17,34 +16,26 @@ def fake_probe(target: str, timeout: float = 10.0) -> ProbeResult:
 @pytest.fixture(autouse=True)
 def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "probe", fake_probe)
+    monkeypatch.setattr(report, "analyse_chain", lambda chain: [])
 
 
-def test_post_quantum_host_exits_zero(capsys: pytest.CaptureFixture[str]) -> None:
+def test_ready_domain_exits_zero(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["domain", "pq.example"]) == 0
-    assert "X25519MLKEM768  (hybrid post-quantum)" in capsys.readouterr().out
+    assert "pq.example:443  READY" in capsys.readouterr().out
 
 
-def test_classical_or_failing_host_exits_one(capsys: pytest.CaptureFixture[str]) -> None:
-    assert cli.main(["domain", "pq.example", "classic.example", "down.example"]) == 1
-    out = capsys.readouterr().out
-    assert "x25519  (classical)" in out and "down.example: error: down.example could not be resolved" in out
+def test_not_ready_domain_exits_one(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["domain", "pq.example", "classic.example"]) == 1
+    assert "classic.example:443  NOT READY" in capsys.readouterr().out
 
 
-def test_certificates_are_listed(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    leaf = CertificateInfo(
-        "pq.example", "Example CA", "ECDSA", "P-256", "ecdsa-with-SHA256", datetime(2030, 1, 1, tzinfo=UTC), False
-    )
-    root = CertificateInfo(
-        "Example CA",
-        "Example CA",
-        "RSA",
-        "4096 bits",
-        "sha384WithRSAEncryption",
-        datetime(2035, 1, 1, tzinfo=UTC),
-        True,
-    )
-    monkeypatch.setattr(cli, "analyse_chain", lambda chain: [leaf, root])
-    cli.main(["domain", "pq.example"])
-    out = capsys.readouterr().out
-    assert "leaf   pq.example  ECDSA P-256  ecdsa-with-SHA256  expires 2030-01-01" in out
-    assert "CA     Example CA  RSA 4096 bits" in out and "quantum-vulnerable" in out
+def test_unreachable_domain_exits_three(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["domain", "classic.example", "down.example"]) == 3
+    assert "down.example  ERROR" in capsys.readouterr().out
+
+
+def test_markdown_file_is_written(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    target = tmp_path / "report.md"
+    assert cli.main(["domain", "pq.example", "--markdown", str(target)]) == 0
+    assert "| pq.example:443 | **ready** |" in target.read_text()
+    assert f"Markdown report written to {target}" in capsys.readouterr().out

@@ -22,8 +22,41 @@ uv run pq-readiness --help
 
 | Command | What it does |
 | --- | --- |
-| `pq-readiness domain HOST [HOST …]` | Show the TLS version and negotiated key-exchange group of each domain, whether it is post-quantum, and each certificate in the chain (key type, curve or size, signature algorithm, expiry). Exit code 1 if any host is not post-quantum or unreachable. |
+| `pq-readiness domain HOST [HOST …] [--markdown FILE]` | Check each domain's TLS key exchange and certificate chain and give a verdict: ready, partly ready or not ready. `--markdown` also writes the report as Markdown. |
 | `pq-readiness repo [PATH]` | Find cryptography and crypto libraries in a codebase (not implemented yet) |
+
+### How a domain is judged
+
+- **Ready**: the TLS 1.3 key exchange is post-quantum (for example the hybrid `X25519MLKEM768`) and the certificate chain verifies.
+- **Partly ready**: post-quantum key exchange, but an outdated Kyber draft, TLS 1.2, or a chain that doesn't verify.
+- **Not ready**: a classical key exchange (`x25519`, `secp256r1`, …). Traffic recorded today could be decrypted later.
+
+Certificates are listed with key type, curve or size, signature algorithm and expiry. Today's web certificates are
+all quantum-vulnerable, because browsers don't accept post-quantum (ML-DSA) certificates yet, so they are reported
+as a note and don't change the verdict.
+
+### Example
+
+```
+$ pq-readiness domain www.faruk-valjevac.at github.com
+www.faruk-valjevac.at:443  READY
+  TLS     TLSv1.3  X25519MLKEM768  (hybrid post-quantum)  via python
+  cert   leaf   www.faruk-valjevac.at  ECDSA P-256  ecdsa-with-SHA256  expires 2027-02-27 (84 days)  quantum-vulnerable
+  …
+github.com:443  NOT READY
+  TLS     TLSv1.3  x25519  (classical)  via python
+  …
+  - Key exchange x25519 is classical: traffic recorded today could be decrypted later. Enable a hybrid group such as X25519MLKEM768.
+```
+
+### Exit codes
+
+| Code | Meaning |
+| --- | --- |
+| 0 | All domains are ready |
+| 1 | At least one domain is partly ready or not ready |
+| 2 | Wrong usage |
+| 3 | At least one domain could not be checked |
 
 ## Development
 
