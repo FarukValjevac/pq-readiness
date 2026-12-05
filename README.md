@@ -1,99 +1,153 @@
 # pq-readiness
 
-Check domains and codebases for post-quantum readiness: does TLS use a post-quantum key exchange, what do the
-certificates depend on, and where does the code use cryptography that has to change.
+**Is your website, API or codebase ready for post-quantum cryptography?** pq-readiness checks domains and code and
+tells you what has to change first.
 
-> Work in progress. The commands exist, the checks are being built.
+## The problem
 
-## Requirements
+Every public-key algorithm on today's internet (RSA, ECDSA, ECDH, X25519) can be broken by a large enough quantum
+computer. NIST standardised the replacements in 2024 (ML-KEM, ML-DSA), and in December 2026 the largest technology
+companies jointly urged organisations to migrate as soon as possible.
 
-- [uv](https://docs.astral.sh/uv/)
-- Python 3.15 (uv installs it if needed). 3.15 is the first Python whose `ssl` module can request and report
-  TLS key-exchange groups, which the domain check relies on.
+The urgent part is the **key exchange**: traffic recorded today can be stored and decrypted later
+("harvest now, decrypt later"). Every migration guide starts with the same step, **an inventory of where
+cryptography is used**, and most teams don't have one. pq-readiness builds it in minutes:
 
-## Setup
+1. **Domains**: does TLS negotiate a post-quantum key exchange? What does the certificate chain depend on?
+2. **Code**: where are RSA, ECDSA, ECDH, classical JWT algorithms, TLS settings and SSH keys used?
+3. **Dependencies**: which crypto libraries are classical-only, and which versions add ML-KEM / ML-DSA?
+
+The method, the classification and its limits are described in [docs/approach.md](docs/approach.md).
+
+## Quick start
+
+Requires [uv](https://docs.astral.sh/uv/). Python 3.15 is installed automatically; it is the first Python whose
+`ssl` module can request and report TLS key-exchange groups.
 
 ```sh
-uv sync
-uv run pq-readiness --help
+uv tool install git+https://github.com/FarukValjevac/pq-readiness@v0.1.0
+pq-readiness domain www.example.com
+pq-readiness repo ~/code/my-app
 ```
 
-## Commands
+## How to use
 
-| Command | What it does |
-| --- | --- |
-| `pq-readiness domain HOST [HOST …] [--markdown FILE] [--cbom FILE]` | Check each domain's TLS key exchange and certificate chain and give a verdict: ready, partly ready or not ready. `--markdown` also writes the report as Markdown. |
-| `pq-readiness repo [PATH] [--rules FILE] [--cbom FILE] [--sarif FILE]` | Find cryptography in code (JWT algorithms, RSA/ECDSA/ECDH, TLS settings, SSH keys) and crypto libraries in npm, Python, Maven and NuGet lockfiles. Exit code 1 if anything needs action. |
+### Check domains
 
-### How a domain is judged
-
-- **Ready**: the TLS 1.3 key exchange is post-quantum (for example the hybrid `X25519MLKEM768`) and the certificate chain verifies.
-- **Partly ready**: post-quantum key exchange, but an outdated Kyber draft, TLS 1.2, or a chain that doesn't verify.
-- **Not ready**: a classical key exchange (`x25519`, `secp256r1`, …). Traffic recorded today could be decrypted later.
-
-Certificates are listed with key type, curve or size, signature algorithm and expiry. Today's web certificates are
-all quantum-vulnerable, because browsers don't accept post-quantum (ML-DSA) certificates yet, so they are reported
-as a note and don't change the verdict.
-
-### Example
+```sh
+pq-readiness domain www.faruk-valjevac.at github.com --markdown report.md --cbom domains.cbom.json
+```
 
 ```
-$ pq-readiness domain www.faruk-valjevac.at github.com
 www.faruk-valjevac.at:443  READY
   TLS     TLSv1.3  X25519MLKEM768  (hybrid post-quantum)  via python
   cert   leaf   www.faruk-valjevac.at  ECDSA P-256  ecdsa-with-SHA256  expires 2027-02-27 (84 days)  quantum-vulnerable
-  …
+  cert   CA     WE1  ECDSA P-256  ecdsa-with-SHA384  expires 2029-02-20 (807 days)  quantum-vulnerable
+  - Key exchange X25519MLKEM768 is hybrid post-quantum.
+  - Certificates use ECDSA P-256, ECDSA P-384 (quantum-vulnerable, as is all of today's web PKI); …
+
 github.com:443  NOT READY
   TLS     TLSv1.3  x25519  (classical)  via python
-  …
   - Key exchange x25519 is classical: traffic recorded today could be decrypted later. Enable a hybrid group such as X25519MLKEM768.
 ```
 
-### Exit codes
-
-| Code | Meaning |
+| Verdict | Meaning |
 | --- | --- |
-| 0 | All domains are ready |
-| 1 | At least one domain is partly ready or not ready |
-| 2 | Wrong usage |
-| 3 | At least one domain could not be checked |
+| **ready** | TLS 1.3 with a post-quantum key exchange (e.g. `X25519MLKEM768`) and a verified certificate chain |
+| **partly ready** | post-quantum key exchange, but a pre-standard Kyber draft, TLS 1.2 or an unverified chain |
+| **not ready** | classical key exchange (`x25519`, `secp256r1`, …) |
 
-## Development
+Certificates are listed but don't change the verdict: browsers don't accept post-quantum certificates yet, so every
+public certificate is still classical.
+
+### Scan a codebase
 
 ```sh
-uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
+pq-readiness repo ~/code/my-app --cbom inventory.cbom.json --sarif findings.sarif
 ```
 
-Both commands write a [CycloneDX 1.6 CBOM](https://cyclonedx.org/capabilities/cbom/) with `--cbom FILE`: the standard format for a cryptography inventory.
+```
+1. Key exchange: recorded traffic can be decrypted later
+  nginx.conf:3  [high] TLS key-exchange groups without ML-KEM (ECDH)
+    ssl_ecdh_curve X25519:prime256v1;
+    fix: Offer the hybrid group X25519MLKEM768 first (OpenSSL 3.5+, Go 1.24+, current browsers) …
 
-`repo --sarif FILE` writes SARIF 2.1.0, which GitHub code scanning shows as alerts.
+2. Long-lived keys
+  auth.py:4  [high] RSA key generation or use (RSA)
+    …
 
-Repo findings are grouped by urgency: key exchange first (recorded traffic can be decrypted later), then long-lived keys, certificates, signatures and protocol settings. Each finding shows its fix.
+Crypto libraries:
+  npm    jsonwebtoken 9.0.2  classical-only  (package-lock.json) JWT with RSA/ECDSA/HMAC only
+4 finding(s) in code, 1 of 1 crypto librar(ies) need action
+```
 
-## GitHub Action
+Findings are grouped by urgency (key exchange, long-lived keys, certificates, signatures, protocol settings), each
+with its fix. Lockfiles read: `package-lock.json`, `uv.lock`, `poetry.lock`, `requirements*.txt`, `pom.xml`,
+`packages.lock.json`. Add your own rules with `--rules my-rules.yaml` (format in `src/pq_readiness/rules.py`).
+
+### Outputs
+
+| Option | Output |
+| --- | --- |
+| `domain … --markdown FILE` | the report as Markdown |
+| `--cbom FILE` (both commands) | [CycloneDX 1.6 CBOM](https://cyclonedx.org/capabilities/cbom/), the standard format for a cryptography inventory |
+| `repo … --sarif FILE` | SARIF 2.1.0 for GitHub code scanning |
+| `repo … --plan FILE` | a migration plan written by an LLM (see below) |
+
+### Only fail on new findings (baseline)
+
+```sh
+pq-readiness repo . --write-baseline .pq-readiness-baseline.json   # accept today's state once, commit the file
+pq-readiness repo . --baseline .pq-readiness-baseline.json         # from now on, only new findings fail
+```
+
+Fingerprints ignore line numbers, so moving code around doesn't create "new" findings.
+
+### Migration plan (optional)
+
+`repo --plan plan.md` sends the inventory (rule, algorithm, file and line, never the code itself) to an
+OpenAI-compatible model and writes a step-by-step plan. Every id the plan cites is checked against the inventory,
+and every high-severity item must be covered; otherwise a coverage note is appended.
+
+| Variable | Default |
+| --- | --- |
+| `PQ_LLM_BASE_URL` | `http://localhost:11434/v1` (local Ollama) |
+| `PQ_LLM_MODEL` | `qwen2.5-coder:3b` |
+| `PQ_LLM_API_KEY` | empty (set it for hosted APIs) |
+
+### GitHub Action
 
 ```yaml
 - uses: actions/checkout@v4
 - uses: FarukValjevac/pq-readiness@v0.1.0
   with:
-    path: .                  # folder to scan
-    upload-sarif: "true"     # show findings in GitHub code scanning (public repos or GitHub Advanced Security)
-    fail-on-findings: "true"
+    path: .
     baseline: .pq-readiness-baseline.json   # optional: only new findings fail
+    upload-sarif: "true"                    # needs code scanning (public repos or GitHub Advanced Security)
 ```
 
-Accept the current state once with `pq-readiness repo . --write-baseline .pq-readiness-baseline.json` and commit the
-file. From then on a pull request fails only when it adds new non-quantum-safe cryptography.
+### Exit codes
 
-## Migration plan (optional, needs a model)
+| Code | `domain` | `repo` |
+| --- | --- | --- |
+| 0 | all domains ready | nothing needs action (or nothing new compared with the baseline) |
+| 1 | a domain is partly ready or not ready | findings or libraries need action |
+| 2 | wrong usage | wrong usage |
+| 3 | a domain could not be checked | |
 
-`pq-readiness repo . --plan plan.md` sends the inventory (rule, algorithm, file and line, never the code itself) to an
-OpenAI-compatible model and writes a step-by-step migration plan. Default: a local model in Ollama.
+## Limits
 
-| Variable | Default |
-| --- | --- |
-| `PQ_LLM_BASE_URL` | `http://localhost:11434/v1` (Ollama) |
-| `PQ_LLM_MODEL` | `qwen2.5-coder:3b` |
-| `PQ_LLM_API_KEY` | empty (set it for hosted APIs) |
+- The domain check is one handshake from one place; a server behind several load balancers can answer differently.
+- The code scan is pattern-based: fast and transparent, but it can miss indirect uses and flag comments.
+- The library catalogue is curated by hand (reviewed December 2026); check release notes before relying on it.
+- No network access except to the domains you check and, with `--plan`, the model endpoint you configure.
 
-The plan is checked automatically: every id it cites must exist in the inventory and every high-severity item must be covered. If not, pq-readiness appends a coverage note listing what the model missed or invented.
+## Development
+
+```sh
+uv sync
+uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
+PQ_NETWORK_TESTS=1 uv run pytest   # also run the live TLS tests
+```
+
+MIT licensed.
