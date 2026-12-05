@@ -1,0 +1,21 @@
+- id: tls-classical-groups
+  title: TLS key-exchange groups without ML-KEM
+  algorithm: ECDH
+  category: key-exchange
+  severity: high
+  files: ["*.conf", "nginx*", "*.cnf", "*.py", "*.js", "*.ts", "*.go", "*.yaml", "*.yml", "*.toml"]
+  patterns:
+    - '^\s*ssl_ecdh_curve\s+(?!.*MLKEM)'
+    - '(ecdhCurve|ssl_ecdh_curve|set_ecdh_curve|CurvePreferences)\b(?!.*MLKEM)'
+    - '^\s*Groups\s*=\s*(?!.*MLKEM)'
+  fix: Offer the hybrid group X25519MLKEM768 first (OpenSSL 3.5+, Go 1.24+, current browsers) and keep a classical group as fallback.
+- id: tls-legacy-protocol
+  title: TLS 1.0, 1.1 or 1.2 allowed
+  algorithm: TLS
+  category: protocol
+  severity: medium
+  files: ["*.conf", "nginx*", "*.cnf", "*.py", "*.js", "*.ts", "*.go", "*.java", "*.cs", "*.yaml", "*.yml"]
+  patterns:
+    - 'ssl_protocols\s[^;]*TLSv1(\.[012])?(?![.\d])'
+    - '\b(PROTOCOL_TLSv1(_[12])?|TLSVersion\.TLSv1(_[12])?|VersionTLS1[012]|SslProtocols\.Tls1[12]?\b|TLSv1_2_method)'
+  fix: Post-quantum key exchange needs TLS 1.3. Require TLS 1.3 where clients allow it.

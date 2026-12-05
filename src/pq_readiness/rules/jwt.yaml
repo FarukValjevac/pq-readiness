@@ -1,0 +1,16 @@
+- id: jwt-rsa
+  title: JWT signed with RSA (RS256/RS384/RS512/PS256…)
+  algorithm: RSA
+  category: signature
+  severity: medium
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.cs", "*.go", "*.kt", "*.rb", "*.php", "*.json", "*.yaml", "*.yml"]
+  patterns: ['["''](RS|PS)(256|384|512)["'']']
+  fix: Keep tokens short-lived and plan a move to ML-DSA signatures once your JWT library supports them; inventory the signing keys now.
+- id: jwt-ecdsa
+  title: JWT signed with ECDSA (ES256/ES384/ES512)
+  algorithm: ECDSA
+  category: signature
+  severity: medium
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.cs", "*.go", "*.kt", "*.rb", "*.php", "*.json", "*.yaml", "*.yml"]
+  patterns: ['["'']ES(256|384|512)["'']']
+  fix: Keep tokens short-lived and plan a move to ML-DSA signatures once your JWT library supports them; inventory the signing keys now.
