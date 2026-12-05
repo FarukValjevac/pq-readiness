@@ -12,7 +12,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from . import __version__
+from . import __version__, baseline
 from .cbom import build_cbom
 from .libraries import find_libraries
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_terminal, worst
@@ -42,6 +42,10 @@ def build_parser() -> argparse.ArgumentParser:
     repo.add_argument("--rules", type=Path, action="append", default=[], metavar="FILE", help="extra rule file")
     repo.add_argument("--cbom", type=Path, metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
     repo.add_argument("--sarif", type=Path, metavar="FILE", help="also write SARIF 2.1.0 for GitHub code scanning")
+    repo.add_argument(
+        "--baseline", type=Path, metavar="FILE", help="only fail on findings that are not in this baseline"
+    )
+    repo.add_argument("--write-baseline", type=Path, metavar="FILE", help="accept all current findings into a baseline")
     return parser
 
 
@@ -75,10 +79,17 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "domain":
         return check_domains(args.hosts, args.markdown, args.cbom)
-    return check_repo(args.path, args.rules, args.cbom, args.sarif)
+    return check_repo(args.path, args.rules, args.cbom, args.sarif, args.baseline, args.write_baseline)
 
 
-def check_repo(path: Path, extra_rules: list[Path], cbom: Path | None = None, sarif: Path | None = None) -> int:
+def check_repo(
+    path: Path,
+    extra_rules: list[Path],
+    cbom: Path | None = None,
+    sarif: Path | None = None,
+    known: Path | None = None,
+    write_baseline: Path | None = None,
+) -> int:
     """Exit code 0 when nothing needs action, 1 otherwise."""
     if not path.is_dir():
         print(f"{path} is not a folder", file=sys.stderr)
@@ -99,6 +110,20 @@ def check_repo(path: Path, extra_rules: list[Path], cbom: Path | None = None, sa
     action = [lib for lib in libraries if lib.needs_action]
     write_json(cbom, build_cbom(findings, libraries), "CBOM")
     write_json(sarif, build_sarif(findings, libraries), "SARIF")
+    if write_baseline:
+        baseline.write(write_baseline, findings, libraries)
+        print(f"Baseline with {len(findings) + len(action)} item(s) written to {write_baseline}")
+        return 0
+    if known:
+        accepted = baseline.read(known)
+        new = [f for f in findings if baseline.fingerprint(f) not in accepted]
+        new_libs = [lib for lib in action if baseline.fingerprint(lib) not in accepted]
+        for f in new:
+            print(f"NEW  {f.path}:{f.line}  {f.rule.title}")
+        for lib in new_libs:
+            print(f"NEW  {lib.file}  {lib.name} {lib.version} ({lib.status})")
+        print(f"{len(new) + len(new_libs)} new item(s) compared with the baseline")
+        return 1 if new or new_libs else 0
     print(f"{len(findings)} finding(s) in code, {len(action)} of {len(libraries)} crypto librar(ies) need action")
     return 1 if findings or action else 0
 

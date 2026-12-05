@@ -13,6 +13,9 @@ inputs:
   upload-sarif:
     description: Upload the SARIF report to GitHub code scanning (needs code scanning to be available for the repository)
     default: "false"
+  baseline:
+    description: Baseline file of accepted findings; only new findings fail
+    default: ""
   fail-on-findings:
     description: Fail the step when something needs action
     default: "true"
@@ -28,9 +31,10 @@ runs:
         SCAN_PATH: ${{ inputs.path }}
         SARIF_FILE: ${{ inputs.sarif-file }}
         FAIL: ${{ inputs.fail-on-findings }}
+        BASELINE: ${{ inputs.baseline }}
       run: |
         set +e
-        uvx --from "$GITHUB_ACTION_PATH" pq-readiness repo "$SCAN_PATH" --sarif "$SARIF_FILE"
+        uvx --from "$GITHUB_ACTION_PATH" pq-readiness repo "$SCAN_PATH" --sarif "$SARIF_FILE" ${BASELINE:+--baseline "$BASELINE"}
         code=$?
         if [ "$code" -eq 1 ] && [ "$FAIL" != "true" ]; then code=0; fi
         exit "$code"
