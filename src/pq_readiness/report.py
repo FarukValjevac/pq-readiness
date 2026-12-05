@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import IntEnum
 
 from .certs import CertificateInfo, analyse_chain
+from .deadlines import Deadline, upcoming_for_algorithm, upcoming_for_certificates
 from .libraries import Library
 from .scanner import URGENCY, URGENCY_LABEL, Finding
 from .tls import GroupKind, ProbeResult
@@ -16,13 +17,14 @@ class Verdict(IntEnum):
     """Ordered from best to worst, so `max()` gives the worst verdict."""
 
     READY = 0
-    PARTLY_READY = 1
-    NOT_READY = 2
-    ERROR = 3
+    ACTION_NEEDED = 1  # ready today, but a published deadline falls within the horizon
+    PARTLY_READY = 2
+    NOT_READY = 3
+    ERROR = 4
 
     @property
     def label(self) -> str:
-        return {0: "ready", 1: "partly ready", 2: "not ready", 3: "error"}[self.value]
+        return {0: "ready", 1: "ready, action needed", 2: "partly ready", 3: "not ready", 4: "error"}[self.value]
 
 
 @dataclass(frozen=True)
@@ -32,9 +34,16 @@ class Assessment:
     reasons: list[str]
     probe: ProbeResult | None = None
     certificates: list[CertificateInfo] = field(default_factory=list)
+    upcoming: list[tuple[Deadline, CertificateInfo]] = field(default_factory=list)
+
+    @property
+    def verdict_text(self) -> str:
+        if self.verdict is Verdict.ACTION_NEEDED and self.upcoming:
+            return f"{self.verdict.label} by {self.upcoming[0][0].date.isoformat()}"
+        return self.verdict.label
 
 
-def assess(result: ProbeResult) -> Assessment:
+def assess(result: ProbeResult, today: date | None = None, horizon: int = 365) -> Assessment:
     """The verdict for one domain, with the reasons behind it.
 
     The key exchange decides: it is what "harvest now, decrypt later" targets. Certificates can't be post-quantum
@@ -69,7 +78,12 @@ def assess(result: ProbeResult) -> Assessment:
             f"Certificates use {', '.join(algorithms)} (quantum-vulnerable, as is all of today's web PKI); "
             "plan for ML-DSA certificates once browsers support them."
         )
-    return Assessment(f"{result.host}:{result.port}", verdict, reasons, result, certificates)
+    upcoming = upcoming_for_certificates(certificates, today or date.today())
+    if verdict is Verdict.READY and any(d.days_left(today or date.today()) <= horizon for d, _ in upcoming):
+        verdict = Verdict.ACTION_NEEDED
+        first, cert = upcoming[0]
+        reasons.append(f"Fine today, but must change by {first.date.isoformat()}: {first.title} ({cert.subject}).")
+    return Assessment(f"{result.host}:{result.port}", verdict, reasons, result, certificates, upcoming)
 
 
 def failed(target: str, error: str) -> Assessment:
@@ -93,11 +107,16 @@ def render_terminal(assessments: list[Assessment], now: datetime | None = None) 
     now = now or datetime.now(UTC)
     lines: list[str] = []
     for a in assessments:
-        lines.append(f"{a.target}  {a.verdict.label.upper()}")
+        lines.append(f"{a.target}  {a.verdict_text.upper()}")
         if a.probe:
             p = a.probe
             lines.append(f"  TLS     {p.tls_version}  {p.group or '?'}  ({p.group_kind})  via {p.method}")
         lines += [f"  cert   {_certificate_line(c, i, now)}" for i, c in enumerate(a.certificates)]
+        today = now.date()
+        for d, cert in a.upcoming:
+            when = f"{d.date.isoformat()} ({d.days_left(today)} days, {d.status})"
+            lines.append(f"  upcoming {when}  {d.title}: {cert.subject} ({cert.key_type} {cert.key_detail})")
+            lines.append(f"           fix: {d.fix}")
         lines += [f"  - {reason}" for reason in a.reasons]
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
@@ -123,10 +142,16 @@ def render_markdown(assessments: list[Assessment], now: datetime | None = None) 
     for a in assessments:
         p = a.probe
         tls_version, group = (p.tls_version or "?", f"{p.group or '?'} ({p.group_kind})") if p else ("", "")
-        lines.append(f"| {a.target} | **{a.verdict.label}** | {tls_version} | {group} |")
+        lines.append(f"| {a.target} | **{a.verdict_text}** | {tls_version} | {group} |")
     for a in assessments:
-        lines += ["", f"## {a.target}: {a.verdict.label}", ""]
+        lines += ["", f"## {a.target}: {a.verdict_text}", ""]
         lines += [f"- {reason}" for reason in a.reasons]
+        if a.upcoming:
+            lines += ["", "**Upcoming deadlines:** fine today, must change by the date.", ""]
+            for d, cert in a.upcoming:
+                key = f"{cert.key_type} {cert.key_detail}"
+                lines.append(f"- **{d.date.isoformat()}** ({d.status}): {d.title}, affects {cert.subject} ({key}).")
+                lines.append(f"  {d.fix} [Source]({d.source})")
         if a.certificates:
             lines += ["", "| Certificate | Role | Key | Signature | Expires |", "| --- | --- | --- | --- | --- |"]
             for i, c in enumerate(a.certificates):
@@ -157,6 +182,8 @@ def render_repo_markdown(
             for f in items:
                 lines.append(f"- **{f.rule.title}** ({f.rule.algorithm}, {f.rule.severity}) at `{f.path}:{f.line}`  ")
                 lines.append(f"  Fix: {f.rule.fix}")
+                for d in upcoming_for_algorithm(f.rule.algorithm, now.date()):
+                    lines.append(f"  Deadline: {d.date.isoformat()} ({d.status}), {d.title}.")
     if libraries:
         lines += [
             "",
