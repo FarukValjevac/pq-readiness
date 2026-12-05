@@ -11,6 +11,8 @@ Two ways to probe, in this order:
 from __future__ import annotations
 
 import re
+import socket
+import ssl
 from dataclasses import dataclass
 from enum import StrEnum
 
@@ -115,3 +117,50 @@ def parse_target(target: str) -> tuple[str, int]:
     if port and not port.isdigit():
         raise ProbeError(f"Not a valid port in {target!r}")
     return host, int(port) if port else DEFAULT_PORT
+
+
+def python_supports_groups() -> bool:
+    return hasattr(ssl.SSLContext, "set_groups") and hasattr(ssl.SSLSocket, "group")
+
+
+def _context(verify: bool) -> ssl.SSLContext:
+    context = ssl.create_default_context()
+    if not verify:
+        context.check_hostname = False
+        context.verify_mode = ssl.CERT_NONE
+    supported = set(context.get_groups())
+    offered = [g for g in PREFERRED_GROUPS if g in supported]
+    if offered:
+        context.set_groups(":".join(offered))
+    return context
+
+
+def _probe_python(host: str, port: int, timeout: float) -> ProbeResult:
+    verified = True
+    for verify in (True, False):
+        try:
+            with (
+                socket.create_connection((host, port), timeout=timeout) as raw,
+                _context(verify).wrap_socket(raw, server_hostname=host) as tls,
+            ):
+                cipher = tls.cipher()
+                return ProbeResult(
+                    host, port, tls.version(), tls.group(), cipher[0] if cipher else None, verified, "python"
+                )
+        except ssl.SSLCertVerificationError:
+            verified = False  # probe the key exchange anyway; the certificate check reports the problem
+        except TimeoutError as error:
+            raise ProbeError(f"{host}:{port} did not answer within {timeout:g} s") from error
+        except socket.gaierror as error:
+            raise ProbeError(f"{host} could not be resolved") from error
+        except (ssl.SSLError, OSError) as error:
+            raise ProbeError(f"TLS handshake with {host}:{port} failed: {error}") from error
+    raise ProbeError(f"TLS handshake with {host}:{port} failed")
+
+
+def probe(target: str, timeout: float = 10.0) -> ProbeResult:
+    """Connect once and report the negotiated TLS version and key-exchange group."""
+    host, port = parse_target(target)
+    if python_supports_groups():
+        return _probe_python(host, port, timeout)
+    raise ProbeError("This Python cannot report the key-exchange group. Use Python 3.15 or newer.")

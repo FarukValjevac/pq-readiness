@@ -1,5 +1,9 @@
+import os
+import ssl
+
 import pytest
 
+from pq_readiness import tls
 from pq_readiness.tls import GroupKind, ProbeError, ProbeResult, classify_group, parse_target
 
 
@@ -50,3 +54,29 @@ def test_parse_target(target: str, expected: tuple[str, int]) -> None:
 def test_parse_target_rejects_bad_input(target: str) -> None:
     with pytest.raises(ProbeError):
         parse_target(target)
+
+
+def test_preferred_groups_offer_post_quantum_first() -> None:
+    kinds = [classify_group(g) for g in tls.PREFERRED_GROUPS]
+    assert kinds[0] is GroupKind.HYBRID_PQ
+    assert kinds.index(GroupKind.CLASSICAL) > max(i for i, k in enumerate(kinds) if k is not GroupKind.CLASSICAL)
+
+
+def test_unresolvable_host_gives_a_clear_message() -> None:
+    if not tls.python_supports_groups():
+        pytest.skip("needs Python 3.15 ssl")
+    with pytest.raises(ProbeError, match="could not be resolved"):
+        tls.probe("no-such-host.invalid", timeout=3)
+
+
+network = pytest.mark.skipif(os.environ.get("PQ_NETWORK_TESTS") != "1", reason="set PQ_NETWORK_TESTS=1 to run")
+
+
+@network
+def test_live_probe_of_a_post_quantum_host() -> None:
+    result = tls.probe("cloudflare.com")
+    assert result.tls_version == "TLSv1.3" and result.post_quantum
+
+
+def test_python_build_has_group_support() -> None:
+    assert hasattr(ssl.SSLContext, "set_groups")
