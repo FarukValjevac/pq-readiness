@@ -84,3 +84,14 @@ Repo findings are grouped by urgency: key exchange first (recorded traffic can b
 
 Accept the current state once with `pq-readiness repo . --write-baseline .pq-readiness-baseline.json` and commit the
 file. From then on a pull request fails only when it adds new non-quantum-safe cryptography.
+
+## Migration plan (optional, needs a model)
+
+`pq-readiness repo . --plan plan.md` sends the inventory (rule, algorithm, file and line, never the code itself) to an
+OpenAI-compatible model and writes a step-by-step migration plan. Default: a local model in Ollama.
+
+| Variable | Default |
+| --- | --- |
+| `PQ_LLM_BASE_URL` | `http://localhost:11434/v1` (Ollama) |
+| `PQ_LLM_MODEL` | `qwen2.5-coder:3b` |
+| `PQ_LLM_API_KEY` | empty (set it for hosted APIs) |

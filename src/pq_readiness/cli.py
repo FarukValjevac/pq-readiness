@@ -12,7 +12,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from . import __version__, baseline
+from . import __version__, baseline, plan
 from .cbom import build_cbom
 from .libraries import find_libraries
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_terminal, worst
@@ -45,6 +45,7 @@ def build_parser() -> argparse.ArgumentParser:
     repo.add_argument(
         "--baseline", type=Path, metavar="FILE", help="only fail on findings that are not in this baseline"
     )
+    repo.add_argument("--plan", type=Path, metavar="FILE", help="write a migration plan made by an LLM (see README)")
     repo.add_argument("--write-baseline", type=Path, metavar="FILE", help="accept all current findings into a baseline")
     return parser
 
@@ -79,7 +80,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     if args.command == "domain":
         return check_domains(args.hosts, args.markdown, args.cbom)
-    return check_repo(args.path, args.rules, args.cbom, args.sarif, args.baseline, args.write_baseline)
+    return check_repo(args.path, args.rules, args.cbom, args.sarif, args.baseline, args.write_baseline, args.plan)
 
 
 def check_repo(
@@ -89,6 +90,7 @@ def check_repo(
     sarif: Path | None = None,
     known: Path | None = None,
     write_baseline: Path | None = None,
+    plan_file: Path | None = None,
 ) -> int:
     """Exit code 0 when nothing needs action, 1 otherwise."""
     if not path.is_dir():
@@ -110,6 +112,14 @@ def check_repo(
     action = [lib for lib in libraries if lib.needs_action]
     write_json(cbom, build_cbom(findings, libraries), "CBOM")
     write_json(sarif, build_sarif(findings, libraries), "SARIF")
+    if plan_file:
+        try:
+            plan_file.write_text(plan.generate(plan.inventory(findings, libraries), plan.openai_compatible()))
+            print(f"Migration plan written to {plan_file}")
+        except OSError as error:
+            print(
+                f"Migration plan failed: {error}. Is the model endpoint running? See PQ_LLM_BASE_URL.", file=sys.stderr
+            )
     if write_baseline:
         baseline.write(write_baseline, findings, libraries)
         print(f"Baseline with {len(findings) + len(action)} item(s) written to {write_baseline}")
