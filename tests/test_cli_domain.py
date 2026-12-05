@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from pq_readiness import cli, report
@@ -32,10 +34,8 @@ def test_unreachable_domain_exits_three(capsys: pytest.CaptureFixture[str]) -> N
     assert "down.example  ERROR" in capsys.readouterr().out
 
 
-def test_markdown_file_is_written(tmp_path: object, capsys: pytest.CaptureFixture[str]) -> None:
-    from pathlib import Path
-
-    target = Path(str(tmp_path)) / "report.md"
+def test_markdown_file_is_written(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    target = tmp_path / "report.md"
     assert cli.main(["domain", "pq.example", "--markdown", str(target)]) == 0
     assert "| pq.example:443 | **ready** |" in target.read_text()
     assert f"Markdown report written to {target}" in capsys.readouterr().out
