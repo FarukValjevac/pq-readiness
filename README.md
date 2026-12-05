@@ -23,7 +23,7 @@ uv run pq-readiness --help
 | Command | What it does |
 | --- | --- |
 | `pq-readiness domain HOST [HOST …] [--markdown FILE]` | Check each domain's TLS key exchange and certificate chain and give a verdict: ready, partly ready or not ready. `--markdown` also writes the report as Markdown. |
-| `pq-readiness repo [PATH]` | Find cryptography and crypto libraries in a codebase (not implemented yet) |
+| `pq-readiness repo [PATH] [--rules FILE]` | Find cryptography in code (JWT algorithms, RSA/ECDSA/ECDH, TLS settings, SSH keys) and crypto libraries in npm, Python, Maven and NuGet lockfiles. Exit code 1 if anything needs action. |
 
 ### How a domain is judged
 

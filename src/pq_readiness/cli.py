@@ -12,6 +12,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from . import __version__
+from .libraries import find_libraries
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_terminal, worst
 from .rules import load_rules
 from .scanner import scan
@@ -65,15 +66,21 @@ def main(argv: Sequence[str] | None = None) -> int:
 
 
 def check_repo(path: Path, extra_rules: list[Path]) -> int:
-    """Exit code 0 without findings, 1 with findings."""
+    """Exit code 0 when nothing needs action, 1 otherwise."""
     if not path.is_dir():
         print(f"{path} is not a folder", file=sys.stderr)
         return 2
     findings = scan(path, load_rules(extra_rules))
     for f in findings:
         print(f"{f.path}:{f.line}  [{f.rule.severity}] {f.rule.title} ({f.rule.algorithm})\n    {f.snippet}")
-    print(f"{len(findings)} finding(s)")
-    return 1 if findings else 0
+    libraries = find_libraries(path)
+    if libraries:
+        print("\nCrypto libraries:")
+    for lib in libraries:
+        print(f"  {lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}  ({lib.file}) {lib.note}")
+    action = [lib for lib in libraries if lib.needs_action]
+    print(f"{len(findings)} finding(s) in code, {len(action)} of {len(libraries)} crypto librar(ies) need action")
+    return 1 if findings or action else 0
 
 
 if __name__ == "__main__":
