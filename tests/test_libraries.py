@@ -24,3 +24,9 @@ def test_new_enough_version_is_pq_capable(tmp_path: Path) -> None:
     )
     [lib] = find_libraries(tmp_path)
     assert lib.status == "pq-capable" and not lib.needs_action
+
+
+def test_notes_with_commas_are_kept_whole() -> None:
+    from pq_readiness.libraries import known
+
+    assert known()["npm"]["@noble/post-quantum"]["note"] == "ML-KEM, ML-DSA and SLH-DSA in JavaScript"
