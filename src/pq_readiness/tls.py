@@ -90,6 +90,7 @@ class ProbeResult:
     cipher: str | None
     certificate_verified: bool
     method: str  # "python" or "openssl"
+    chain: tuple[bytes, ...] = ()  # DER certificates as presented by the server, leaf first
 
     @property
     def group_kind(self) -> GroupKind:
@@ -146,8 +147,9 @@ def _probe_python(host: str, port: int, timeout: float) -> ProbeResult:
                 _context(verify).wrap_socket(raw, server_hostname=host) as tls,
             ):
                 cipher = tls.cipher()
+                chain = tuple(bytes(cert) for cert in tls.get_unverified_chain())
                 return ProbeResult(
-                    host, port, tls.version(), tls.group(), cipher[0] if cipher else None, verified, "python"
+                    host, port, tls.version(), tls.group(), cipher[0] if cipher else None, verified, "python", chain
                 )
         except ssl.SSLCertVerificationError:
             verified = False  # probe the key exchange anyway; the certificate check reports the problem
@@ -194,6 +196,14 @@ def parse_s_client(output: str) -> tuple[str | None, str | None, str | None]:
     return version, group, cipher
 
 
+_PEM = re.compile(r"-----BEGIN CERTIFICATE-----.+?-----END CERTIFICATE-----", re.S)
+
+
+def parse_pem_chain(output: str) -> tuple[bytes, ...]:
+    """DER certificates from the PEM blocks that `openssl s_client -showcerts` prints, in order."""
+    return tuple(ssl.PEM_cert_to_DER_cert(block) for block in _PEM.findall(output))
+
+
 def _probe_openssl(openssl: str, host: str, port: int, timeout: float) -> ProbeResult:
     command = [
         openssl,
@@ -204,6 +214,7 @@ def _probe_openssl(openssl: str, host: str, port: int, timeout: float) -> ProbeR
         host,
         "-groups",
         ":".join(PREFERRED_GROUPS[:8]),
+        "-showcerts",
     ]
     try:
         done = subprocess.run(command, input="", capture_output=True, text=True, timeout=timeout)
@@ -214,7 +225,7 @@ def _probe_openssl(openssl: str, host: str, port: int, timeout: float) -> ProbeR
         detail = (done.stderr.strip().splitlines() or ["no handshake"])[-1]
         raise ProbeError(f"TLS handshake with {host}:{port} failed: {detail}")
     verified = re.search(r"Verify return code: 0 \(ok\)", done.stdout) is not None
-    return ProbeResult(host, port, version, group, cipher, verified, "openssl")
+    return ProbeResult(host, port, version, group, cipher, verified, "openssl", parse_pem_chain(done.stdout))
 
 
 def probe(target: str, timeout: float = 10.0) -> ProbeResult:
