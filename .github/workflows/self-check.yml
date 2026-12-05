@@ -1,0 +1,18 @@
+name: pq-readiness self-check
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          fail-on-findings: "false"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pq-readiness-sarif
+          path: pq-readiness.sarif
