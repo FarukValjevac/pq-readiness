@@ -15,7 +15,7 @@ The urgent part is the **key exchange**: traffic recorded today can be stored an
 cryptography is used**, and most teams don't have one. pq-readiness builds it in minutes:
 
 1. **Domains**: does TLS negotiate a post-quantum key exchange? What does the certificate chain depend on?
-2. **Code**: where are RSA, ECDSA, ECDH, classical JWT algorithms, TLS settings and SSH keys used?
+2. **Code**: where are RSA, ECDSA, ECDH, classical JWT algorithms and long-lived tokens, TLS settings and SSH keys used?
 3. **Dependencies**: which crypto libraries are classical-only, and which versions add ML-KEM / ML-DSA?
 
 The method, the classification and its limits are described in [docs/approach.md](docs/approach.md).
@@ -102,7 +102,7 @@ keys, certificates, signatures, protocol settings), each with its fix, plus the 
   auth.py:4  [high] RSA key generation or use (RSA)
     …
 Report written to reports/my-app-report.md
-4 finding(s) in code, 0 of 0 crypto librar(ies) need action
+5 finding(s) in code, 0 of 0 crypto librar(ies) need action
 ```
 
 No findings is a good result: most application code doesn't use cryptography directly; TLS is usually handled by
