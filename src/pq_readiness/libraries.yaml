@@ -1,24 +1,45 @@
-# Known crypto libraries and their post-quantum status. Reviewed December 2026; check the release notes before
-# relying on a status, and send a pull request when a library adds ML-KEM or ML-DSA.
-#   classical-only: the library only offers classical algorithms (RSA, ECDSA, ECDH …)
-#   pq-since:       ML-KEM / ML-DSA are available from this version on
+# Known crypto libraries and their post-quantum status. Every entry was checked against the library's release notes,
+# changelog or published artifacts on the review date below; send a pull request when a library adds ML-KEM or ML-DSA.
+#   classical-only: the library only offers classical algorithms (RSA, ECDSA, ECDH, EdDSA …)
+#   pq-since:       ML-KEM / ML-DSA are available from `version` on
 #   pq-library:     a post-quantum library
-npm:
-  jsonwebtoken: {status: classical-only, note: "JWT with RSA/ECDSA/HMAC only"}
-  jose: {status: classical-only, note: "no standardised post-quantum JOSE algorithms yet"}
-  node-forge: {status: classical-only, note: "RSA and classical TLS only"}
-  node-rsa: {status: classical-only, note: "RSA only"}
-  elliptic: {status: classical-only, note: "classical elliptic curves only"}
-  "@noble/post-quantum": {status: pq-library, note: "ML-KEM, ML-DSA and SLH-DSA in JavaScript"}
-pypi:
-  pyjwt: {status: classical-only, note: "JWT with RSA/ECDSA/EdDSA/HMAC only"}
-  rsa: {status: classical-only, note: "RSA only"}
-  ecdsa: {status: classical-only, note: "ECDSA only"}
-  pycryptodome: {status: classical-only, note: "no ML-KEM or ML-DSA"}
-  liboqs-python: {status: pq-library, note: "Open Quantum Safe bindings"}
-maven:
-  org.bouncycastle:bcprov-jdk18on: {status: pq-since, version: "1.79", note: "ML-KEM and ML-DSA providers"}
-  io.jsonwebtoken:jjwt-api: {status: classical-only, note: "JWT with RSA/ECDSA/EdDSA/HMAC only"}
-  com.nimbusds:nimbus-jose-jwt: {status: classical-only, note: "no standardised post-quantum JOSE algorithms yet"}
-nuget:
-  System.IdentityModel.Tokens.Jwt: {status: classical-only, note: "JWT with RSA/ECDSA/HMAC only"}
+# Every entry needs a note and a source (release notes, changelog or documentation).
+reviewed: 2026-12-06
+libraries:
+  npm:
+    jsonwebtoken: {status: classical-only, note: "JWT with RSA, ECDSA and HMAC only", source: "https://github.com/auth0/node-jsonwebtoken#algorithms-supported"}
+    jose: {status: pq-since, version: "6.1.0", note: "ML-DSA JWS algorithms (where the runtime supports ML-DSA)", source: "https://github.com/panva/jose/releases/tag/v6.1.0"}
+    node-forge: {status: classical-only, note: "RSA and classical TLS only", source: "https://github.com/digitalbazaar/forge#readme"}
+    node-rsa: {status: classical-only, note: "RSA only", source: "https://github.com/rzcoder/node-rsa#readme"}
+    elliptic: {status: classical-only, note: "classical elliptic curves only", source: "https://github.com/indutny/elliptic#readme"}
+    "@noble/post-quantum": {status: pq-library, note: "ML-KEM, ML-DSA and SLH-DSA in JavaScript", source: "https://github.com/paulmillr/noble-post-quantum"}
+  pypi:
+    pyjwt: {status: classical-only, note: "JWT with RSA, ECDSA, EdDSA and HMAC only", source: "https://pyjwt.readthedocs.io/en/stable/algorithms.html"}
+    rsa: {status: classical-only, note: "RSA only", source: "https://github.com/sybrenstuvel/python-rsa"}
+    ecdsa: {status: classical-only, note: "ECDSA only", source: "https://github.com/tlsfun/python-ecdsa"}
+    pycryptodome: {status: pq-since, version: "4.2.0", note: "ML-DSA from 4.1.0, ML-KEM and X-Wing from 4.2.0", source: "https://github.com/Legrandin/pycryptodome/blob/master/Changelog.rst"}
+    cryptography: {status: pq-since, version: "48.0.0", note: "ML-KEM and ML-DSA in the published wheels (OpenSSL 3.5+)", source: "https://cryptography.io/en/latest/changelog/"}
+    paramiko: {status: pq-since, version: "5.0.1", note: "mlkem768x25519-sha256 SSH key exchange when cryptography exposes ML-KEM", source: "https://www.paramiko.org/changelog.html"}
+    asyncssh: {status: pq-since, version: "2.24.0", note: "ML-KEM SSH key exchange through cryptography (earlier versions need liboqs)", source: "https://asyncssh.readthedocs.io/en/latest/changes.html"}
+    liboqs-python: {status: pq-library, note: "Open Quantum Safe bindings", source: "https://github.com/open-quantum-safe/liboqs-python"}
+  maven:
+    org.bouncycastle:bcprov-jdk18on: {status: pq-since, version: "1.79", note: "ML-KEM and ML-DSA providers", source: "https://github.com/bcgit/bc-java/tree/r1rv79/core/src/main/java/org/bouncycastle/pqc/crypto/mlkem"}
+    org.bouncycastle:bcprov-jdk15on: {status: classical-only, note: "discontinued at 1.70, before ML-KEM; move to bcprov-jdk18on 1.79+", source: "https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15on/"}
+    io.jsonwebtoken:jjwt-api: {status: classical-only, note: "JWT with RSA, ECDSA, EdDSA and HMAC only (0.13.0)", source: "https://github.com/jwtk/jjwt#jws-algorithms"}
+    io.jsonwebtoken:jjwt-impl: {status: classical-only, note: "JWT with RSA, ECDSA, EdDSA and HMAC only (0.13.0)", source: "https://github.com/jwtk/jjwt#jws-algorithms"}
+    com.nimbusds:nimbus-jose-jwt: {status: classical-only, note: "JWS with RSA, ECDSA, EdDSA and HMAC; no ML-DSA in 10.11", source: "https://connect2id.com/products/nimbus-jose-jwt/algorithm-selection-guide"}
+  nuget:
+    System.IdentityModel.Tokens.Jwt: {status: pq-since, version: "8.19.0", note: "ML-DSA signatures where the .NET runtime supports them", source: "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet/blob/dev/CHANGELOG.md"}
+    Microsoft.IdentityModel.JsonWebTokens: {status: pq-since, version: "8.19.0", note: "ML-DSA signatures where the .NET runtime supports them", source: "https://github.com/AzureAD/azure-activedirectory-identitymodel-extensions-for-dotnet/blob/dev/CHANGELOG.md"}
+    BouncyCastle.Cryptography: {status: pq-since, version: "2.5.0", note: "ML-KEM and ML-DSA", source: "https://github.com/bcgit/bc-csharp/tree/release-2.5.0/crypto/src/crypto/parameters"}
+  golang:
+    golang.org/x/crypto: {status: pq-since, version: "v0.38.0", note: "mlkem768x25519-sha256 SSH key exchange in x/crypto/ssh", source: "https://github.com/golang/crypto/commit/c96bba2ced"}
+    github.com/cloudflare/circl: {status: pq-since, version: "v1.5.0", note: "ML-KEM (from 1.4.0), ML-DSA and X25519MLKEM768", source: "https://github.com/cloudflare/circl/releases/tag/v1.5.0"}
+    github.com/golang-jwt/jwt/v5: {status: classical-only, note: "RSA, ECDSA, EdDSA and HMAC; ML-DSA is merged for Go 1.27 but not released (v5.4.0)", source: "https://github.com/golang-jwt/jwt/commit/fbcecfe98d"}
+    github.com/golang-jwt/jwt/v4: {status: classical-only, note: "RSA, ECDSA, EdDSA and HMAC only; move to v5", source: "https://github.com/golang-jwt/jwt#readme"}
+  cargo:
+    rustls: {status: pq-since, version: "0.23.27", note: "prefers X25519MLKEM768 with the aws-lc-rs provider (offered since 0.23.22)", source: "https://github.com/rustls/rustls/releases/tag/v%2F0.23.27"}
+    aws-lc-rs: {status: pq-since, version: "1.12.0", note: "ML-KEM stable; ML-DSA stable from 1.18.0", source: "https://github.com/aws/aws-lc-rs/releases/tag/v1.12.0"}
+    ring: {status: classical-only, note: "no post-quantum algorithms; rustls deprecated its ring provider for this reason", source: "https://github.com/rustls/rustls/releases/tag/v%2F0.23.48"}
+    ml-kem: {status: pq-library, note: "ML-KEM (FIPS 203) in pure Rust", source: "https://crates.io/crates/ml-kem"}
+    jsonwebtoken: {status: classical-only, note: "JWT with RSA, ECDSA, EdDSA and HMAC only", source: "https://github.com/Keats/jsonwebtoken#algorithms"}

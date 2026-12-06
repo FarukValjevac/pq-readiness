@@ -9,7 +9,7 @@ from enum import IntEnum
 from .certs import CertificateInfo, analyse_chain
 from .deadlines import Deadline, upcoming_for_algorithm, upcoming_for_certificates, upcoming_for_key
 from .keys import LEAK_FIX, KeyItem
-from .libraries import Library
+from .libraries import Library, reviewed
 from .scanner import URGENCY, URGENCY_LABEL, Finding
 from .tls import GroupKind, ProbeResult
 
@@ -198,6 +198,8 @@ def render_repo_markdown(
         lines += [
             "",
             "## Crypto libraries",
+            "",
+            f"Catalogue reviewed {reviewed().isoformat()}; check the release notes before relying on a status.",
             "",
             "| Library | Version | Status | Where | Note |",
             "| --- | --- | --- | --- | --- |",

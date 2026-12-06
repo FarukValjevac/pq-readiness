@@ -7,8 +7,10 @@ import re
 import tomllib
 from collections.abc import Iterator
 from dataclasses import dataclass
+from datetime import date
 from importlib import resources
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -23,15 +25,51 @@ class Library:
     file: str
     status: str  # classical-only | upgrade | pq-capable | pq-library
     note: str
+    source: str = ""
 
     @property
     def needs_action(self) -> bool:
         return self.status in ("classical-only", "upgrade")
 
 
+STATUSES = ("classical-only", "pq-since", "pq-library")
+
+
+class CatalogueError(ValueError):
+    """The library catalogue is invalid; the message names the entry."""
+
+
+def _catalogue() -> dict[str, Any]:
+    return dict(yaml.safe_load(resources.files("pq_readiness").joinpath("libraries.yaml").read_text()))
+
+
+def validate(data: dict[str, Any]) -> dict[str, dict[str, dict[str, str]]]:
+    """Every entry needs a known status, a note and a source; pq-since entries need a version."""
+    if not isinstance(data.get("reviewed"), date):
+        raise CatalogueError("libraries.yaml needs a 'reviewed' date")
+    catalogue: dict[str, dict[str, dict[str, str]]] = {}
+    for ecosystem, libs in (data.get("libraries") or {}).items():
+        for name, info in libs.items():
+            where = f"libraries.yaml: {ecosystem} {name}"
+            if info.get("status") not in STATUSES:
+                raise CatalogueError(f"{where}: status must be one of {', '.join(STATUSES)}")
+            if not info.get("note") or not str(info.get("source", "")).startswith("https://"):
+                raise CatalogueError(f"{where}: needs a note and an https source")
+            if info["status"] == "pq-since" and not info.get("version"):
+                raise CatalogueError(f"{where}: pq-since needs a version")
+            catalogue.setdefault(ecosystem, {})[name.lower()] = {k: str(v) for k, v in info.items()}
+    return catalogue
+
+
 def known() -> dict[str, dict[str, dict[str, str]]]:
-    data = yaml.safe_load(resources.files("pq_readiness").joinpath("libraries.yaml").read_text())
-    return {eco: {name.lower(): info for name, info in libs.items()} for eco, libs in data.items()}
+    return validate(_catalogue())
+
+
+def reviewed() -> date:
+    """When the catalogue was last checked against the libraries' release notes."""
+    value = _catalogue()["reviewed"]
+    assert isinstance(value, date)
+    return value
 
 
 def _version_tuple(version: str) -> tuple[int, ...]:
@@ -144,6 +182,7 @@ def find_libraries(root: Path) -> list[Library]:
             if status == "pq-since":
                 status = "pq-capable" if _version_tuple(version) >= _version_tuple(info["version"]) else "upgrade"
             note = info["note"] + (f" (upgrade to {info['version']}+)" if status == "upgrade" else "")
-            library = Library(ecosystem, name, version, path.relative_to(root).as_posix(), status, note)
+            rel = path.relative_to(root).as_posix()
+            library = Library(ecosystem, name, version, rel, status, note, info["source"])
             found.setdefault((ecosystem, name, version), library)
     return sorted(found.values(), key=lambda lib: (lib.ecosystem, lib.name))
