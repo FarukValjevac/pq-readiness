@@ -7,3 +7,32 @@
     - '^(ssh-rsa|ssh-dss|ssh-ed25519|ecdsa-sha2-nistp\d+) AAAA'
     - '^-----BEGIN (RSA|EC|DSA|OPENSSH) PRIVATE KEY-----'
   fix: Prefer the hybrid key exchange mlkem768x25519-sha256 (OpenSSH 10) and keep host and user keys rotated. A private key in a repository is a leak; remove and rotate it.
+- id: ssh-kex-classical
+  title: SSH key exchange without a post-quantum hybrid
+  algorithm: ECDH
+  category: key-exchange
+  severity: high
+  files: ["sshd_config", "ssh_config", "*.conf"]
+  patterns:
+    # a replacing list (no +, ^ or - prefix) without a hybrid, or a list that removes the hybrids
+    - '^\s*KexAlgorithms\s+(?![+^-])(?!.*(?:mlkem768x25519-sha256|sntrup761x25519-sha512))'
+    - '^\s*KexAlgorithms\s+-.*(?:mlkem768x25519-sha256|sntrup761x25519-sha512)'
+  fix: Offer mlkem768x25519-sha256 (OpenSSH 10 default) or sntrup761x25519-sha512 first; SSH sessions recorded today can be decrypted later.
+- id: ssh-host-key-settings
+  title: SSH host or user key algorithms
+  algorithm: SSH
+  category: key
+  severity: low
+  files: ["sshd_config", "ssh_config", "*.conf"]
+  patterns:
+    - '^\s*(?:HostKey|HostKeyAlgorithms|PubkeyAcceptedAlgorithms|PubkeyAcceptedKeyTypes|CASignatureAlgorithms)\s+\S'
+  fix: Inventory the host and user keys these settings name and rotate them regularly; plan post-quantum signature keys once OpenSSH supports them.
+- id: ssh-keygen-classical
+  title: SSH key generated with a classical algorithm
+  algorithm: SSH
+  category: key
+  severity: medium
+  files: ["*.sh", "*.bash", "*.zsh", "*.yml", "*.yaml", "Makefile", "Dockerfile", "*.py", "*.js", "*.ts", "*.go"]
+  patterns:
+    - '\bssh-keygen\b.*\s-t\s*["'']?(?:rsa|dsa|ecdsa|ed25519)\b'
+  fix: The key is classical (RSA, ECDSA or Ed25519); record where it is used, keep it rotated, and plan its replacement once post-quantum SSH keys are available.
