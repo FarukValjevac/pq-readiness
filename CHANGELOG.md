@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-06)
 
 - Keys and certificates stored in a codebase (PEM, DER, OpenSSH, JWK) are inventoried with kind, algorithm, size and
   expiry; a private key fails the check. Only metadata is reported, never key material.
