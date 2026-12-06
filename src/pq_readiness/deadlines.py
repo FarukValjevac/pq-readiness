@@ -30,6 +30,14 @@ class Deadline:
         details = rule.get("key_details")
         return cert.key_type in rule.get("key_types", []) and (not details or cert.key_detail in details)
 
+    def matches_key(self, key_type: str, key_detail: str) -> bool:
+        """A key found outside a chain: only rules that apply to any certificate key, not only to CA keys."""
+        rule = self.certificates
+        if not rule or rule.get("role") == "ca":
+            return False
+        details = rule.get("key_details")
+        return key_type in rule.get("key_types", []) and (not details or key_detail in details)
+
     def matches_algorithm(self, algorithm: str) -> bool:
         return algorithm in self.algorithms
 
@@ -69,6 +77,10 @@ def upcoming_for_certificates(certs: list[CertificateInfo], today: dt.date) -> l
         if hit:
             found.append((deadline, hit))
     return found
+
+
+def upcoming_for_key(key_type: str, key_detail: str, today: dt.date) -> list[Deadline]:
+    return [d for d in load() if d.date >= today and d.matches_key(key_type, key_detail)]
 
 
 def upcoming_for_algorithm(algorithm: str, today: dt.date) -> list[Deadline]:

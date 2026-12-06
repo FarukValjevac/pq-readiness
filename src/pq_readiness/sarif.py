@@ -5,6 +5,7 @@ from __future__ import annotations
 from typing import Any
 
 from . import __version__
+from .keys import LEAK_FIX, KeyItem
 from .libraries import Library
 from .scanner import Finding
 
@@ -21,7 +22,9 @@ def _result(rule_id: str, level: str, message: str, uri: str, line: int) -> dict
     }
 
 
-def build_sarif(findings: list[Finding], libraries: list[Library] | None = None) -> dict[str, Any]:
+def build_sarif(
+    findings: list[Finding], libraries: list[Library] | None = None, keys: list[KeyItem] | None = None
+) -> dict[str, Any]:
     rules: dict[str, dict[str, Any]] = {}
     results = []
     for f in findings:
@@ -57,6 +60,20 @@ def build_sarif(findings: list[Finding], libraries: list[Library] | None = None)
             },
         )
         results.append(_result(rule_id, "warning", f"{lib.name} {lib.version}: {lib.note}", lib.file, 1))
+    for key in keys or []:
+        if not key.leak:
+            continue
+        rules.setdefault(
+            "private-key-in-repository",
+            {
+                "id": "private-key-in-repository",
+                "name": "Private key in the repository",
+                "shortDescription": {"text": "Private key in the repository"},
+                "help": {"text": LEAK_FIX},
+                "properties": {"tags": ["security", "post-quantum", "key"], "security-severity": "8.0"},
+            },
+        )
+        results.append(_result("private-key-in-repository", "error", f"{key.label}. {LEAK_FIX}", key.path, 1))
     return {
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",

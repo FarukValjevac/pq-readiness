@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from . import __version__
+from .keys import CERTIFICATE, KeyItem
 from .libraries import Library
 from .report import Assessment
 from .scanner import Finding
@@ -55,6 +56,35 @@ def _library(lib: Library) -> dict[str, Any]:
     }
 
 
+def _key(index: int, k: KeyItem) -> dict[str, Any]:
+    """A stored key or certificate as a CBOM asset: metadata only, never key material."""
+    evidence = {"occurrences": [{"location": k.path}]}
+    properties = [
+        {"name": "pq-readiness:key", "value": k.key},
+        {"name": "pq-readiness:readable", "value": str(k.readable).lower()},
+    ]
+    if k.kind == CERTIFICATE:
+        crypto: dict[str, Any] = {
+            "assetType": "certificate",
+            "certificateProperties": {"subjectName": k.subject, "certificateFormat": "X.509"},
+        }
+        if k.expires:
+            crypto["certificateProperties"]["notValidAfter"] = f"{k.expires.isoformat()}T00:00:00Z"
+    else:
+        material: dict[str, Any] = {"type": k.kind.replace(" ", "-")}
+        if size := next((int(word) for word in k.detail.split() if word.isdigit()), None):
+            material["size"] = size
+        crypto = {"assetType": "related-crypto-material", "relatedCryptoMaterialProperties": material}
+    return {
+        "type": "cryptographic-asset",
+        "bom-ref": f"key/{k.path}/{index}",
+        "name": f"{k.kind} {k.key}".strip(),
+        "cryptoProperties": crypto,
+        "evidence": evidence,
+        "properties": properties,
+    }
+
+
 def _domain(a: Assessment) -> list[dict[str, Any]]:
     if not a.probe:
         return []
@@ -99,8 +129,10 @@ def build_cbom(
     findings: list[Finding] | None = None,
     libraries: list[Library] | None = None,
     assessments: list[Assessment] | None = None,
+    keys: list[KeyItem] | None = None,
 ) -> dict[str, Any]:
     components = _algorithms(findings or []) + [_library(lib) for lib in libraries or []]
+    components += [_key(i, k) for i, k in enumerate(keys or [])]
     for a in assessments or []:
         components += _domain(a)
     return {

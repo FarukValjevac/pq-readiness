@@ -7,7 +7,8 @@ from datetime import UTC, date, datetime
 from enum import IntEnum
 
 from .certs import CertificateInfo, analyse_chain
-from .deadlines import Deadline, upcoming_for_algorithm, upcoming_for_certificates
+from .deadlines import Deadline, upcoming_for_algorithm, upcoming_for_certificates, upcoming_for_key
+from .keys import LEAK_FIX, KeyItem
 from .libraries import Library
 from .scanner import URGENCY, URGENCY_LABEL, Finding
 from .tls import GroupKind, ProbeResult
@@ -162,7 +163,12 @@ def render_markdown(assessments: list[Assessment], now: datetime | None = None) 
 
 
 def render_repo_markdown(
-    folder: str, findings: list[Finding], libraries: list[Library], now: datetime | None = None
+    folder: str,
+    findings: list[Finding],
+    libraries: list[Library],
+    now: datetime | None = None,
+    *,
+    keys: list[KeyItem] | None = None,
 ) -> str:
     """Same layout as the domain report: summary table first, then details by urgency with fixes."""
     now = now or datetime.now(UTC)
@@ -173,7 +179,11 @@ def render_repo_markdown(
         if count:
             lines.append(f"| {URGENCY_LABEL[category]} | {count} |")
     lines.append(f"| Crypto libraries that need action | {len(action)} of {len(libraries)} |")
-    if not findings and not action:
+    keys = keys or []
+    leaks = [k for k in keys if k.leak]
+    if keys:
+        lines.append(f"| Keys and certificates in the repository | {len(keys)} ({len(leaks)} private) |")
+    if not findings and not action and not leaks:
         lines += ["", "Nothing needs action."]
     for category in URGENCY:
         items = [f for f in findings if f.rule.category == category]
@@ -193,4 +203,22 @@ def render_repo_markdown(
             "| --- | --- | --- | --- | --- |",
         ]
         lines += [f"| {lib.name} | {lib.version} | {lib.status} | {lib.file} | {lib.note} |" for lib in libraries]
+    if keys:
+        lines += [
+            "",
+            "## Keys and certificates",
+            "",
+            "Stored in the repository; only their type is shown, never their content.",
+            "",
+            "| Where | Kind | Key | Expires | Deadlines |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        for k in keys:
+            kind = f"**{k.kind}: remove and rotate**" if k.leak else k.kind
+            subject = f" ({k.subject})" if k.subject else ""
+            expires = k.expires.isoformat() if k.expires else ""
+            dates = ", ".join(d.date.isoformat() for d in upcoming_for_key(k.algorithm, k.detail, now.date()))
+            lines.append(f"| `{k.path}`{subject} | {kind} | {k.key} | {expires} | {dates} |")
+        if leaks:
+            lines += ["", f"Private keys: {LEAK_FIX}"]
     return "\n".join(lines) + "\n"

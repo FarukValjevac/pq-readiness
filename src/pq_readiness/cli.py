@@ -15,7 +15,8 @@ from pathlib import Path
 
 from . import __version__, baseline, plan
 from .cbom import build_cbom
-from .deadlines import upcoming_for_algorithm
+from .deadlines import upcoming_for_algorithm, upcoming_for_key
+from .keys import LEAK_FIX, find_keys
 from .libraries import find_libraries
 from .output import ENV_FOLDER, target
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_repo_markdown, render_terminal, worst
@@ -134,19 +135,31 @@ def check_repo(args: argparse.Namespace) -> int:
         print("\nCrypto libraries:")
     for lib in libraries:
         print(f"  {lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}  ({lib.file}) {lib.note}")
+    keys = find_keys(path)
+    if keys:
+        print("\nKeys and certificates in the repository:")
+    for k in keys:
+        print(f"  {k.path}  {k.label}{'  LEAK' if k.leak else ''}")
+        if k.leak:
+            print(f"    fix: {LEAK_FIX}")
+        for d in upcoming_for_key(k.algorithm, k.detail, date.today()):
+            print(f"    deadline: {d.date.isoformat()} ({d.status}) {d.title}")
+    leaks = [k for k in keys if k.leak]
     action = [lib for lib in libraries if lib.needs_action]
     name = path.resolve().name or "repo"
     write(
-        target(args.out, args.markdown, f"{name}-report.md"), render_repo_markdown(name, findings, libraries), "Report"
+        target(args.out, args.markdown, f"{name}-report.md"),
+        render_repo_markdown(name, findings, libraries, keys=keys),
+        "Report",
     )
     if args.cbom is not None:
-        write_json(target(args.out, args.cbom, f"{name}.cbom.json"), build_cbom(findings, libraries), "CBOM")
+        write_json(target(args.out, args.cbom, f"{name}.cbom.json"), build_cbom(findings, libraries, keys=keys), "CBOM")
     if args.sarif is not None:
-        write_json(target(args.out, args.sarif, f"{name}.sarif"), build_sarif(findings, libraries), "SARIF")
+        write_json(target(args.out, args.sarif, f"{name}.sarif"), build_sarif(findings, libraries, keys), "SARIF")
     if args.plan is not None:
         plan_file = target(args.out, args.plan, f"{name}-plan.md")
         try:
-            items = plan.inventory(findings, libraries)
+            items = plan.inventory(findings, libraries, keys)
             text, grounded = plan.with_grounding_note(plan.generate(items, plan.openai_compatible()), items)
             plan_file.write_text(text)
             note = "" if grounded else " (with a coverage note: the model missed or invented items)"
@@ -156,21 +169,28 @@ def check_repo(args: argparse.Namespace) -> int:
                 f"Migration plan failed: {error}. Is the model endpoint running? See PQ_LLM_BASE_URL.", file=sys.stderr
             )
     if write_baseline:
-        baseline.write(write_baseline, findings, libraries)
-        print(f"Baseline with {len(findings) + len(action)} item(s) written to {write_baseline}")
+        baseline.write(write_baseline, findings, libraries, keys)
+        print(f"Baseline with {len(findings) + len(action) + len(leaks)} item(s) written to {write_baseline}")
         return 0
     if known:
         accepted = baseline.read(known)
         new = [f for f in findings if baseline.fingerprint(f) not in accepted]
         new_libs = [lib for lib in action if baseline.fingerprint(lib) not in accepted]
+        new_keys = [k for k in leaks if baseline.fingerprint(k) not in accepted]
         for f in new:
             print(f"NEW  {f.path}:{f.line}  {f.rule.title}")
         for lib in new_libs:
             print(f"NEW  {lib.file}  {lib.name} {lib.version} ({lib.status})")
-        print(f"{len(new) + len(new_libs)} new item(s) compared with the baseline")
-        return 1 if new or new_libs else 0
-    print(f"{len(findings)} finding(s) in code, {len(action)} of {len(libraries)} crypto librar(ies) need action")
-    return 1 if findings or action else 0
+        for k in new_keys:
+            print(f"NEW  {k.path}  {k.label}")
+        print(f"{len(new) + len(new_libs) + len(new_keys)} new item(s) compared with the baseline")
+        return 1 if new or new_libs or new_keys else 0
+    keys_note = f", {len(keys)} key(s) and certificate(s) stored ({len(leaks)} private)" if keys else ""
+    print(
+        f"{len(findings)} finding(s) in code{keys_note}, "
+        f"{len(action)} of {len(libraries)} crypto librar(ies) need action"
+    )
+    return 1 if findings or action or leaks else 0
 
 
 if __name__ == "__main__":
