@@ -36,3 +36,21 @@
   patterns:
     - '\bssh-keygen\b.*\s-t\s*["'']?(?:rsa|dsa|ecdsa|ed25519)\b'
   fix: The key is classical (RSA, ECDSA or Ed25519); record where it is used, keep it rotated, and plan its replacement once post-quantum SSH keys are available.
+- id: ssh-kex-hybrid-not-first
+  title: SSH post-quantum key exchange offered after a classical one
+  algorithm: ECDH
+  category: key-exchange
+  severity: high
+  files: ["sshd_config", "ssh_config", "*.conf"]
+  patterns:
+    - '^\s*KexAlgorithms\s+(?![+^-])(?!mlkem768x25519|sntrup761x25519)[\w@.-]+,.*(?:mlkem768x25519-sha256|sntrup761x25519-sha512)'
+  fix: List mlkem768x25519-sha256 first; the client's first common algorithm wins, so a classical one in front is used whenever both sides support it.
+- id: ssh-kex-no-fallback
+  title: Only post-quantum SSH key exchange, without a classical fallback
+  algorithm: ML-KEM
+  category: protocol
+  severity: medium
+  files: ["sshd_config", "ssh_config", "*.conf"]
+  patterns:
+    - '^\s*KexAlgorithms\s+(?:mlkem768x25519-sha256|sntrup761x25519-sha512(?:@openssh\.com)?)(?:,(?:mlkem768x25519-sha256|sntrup761x25519-sha512(?:@openssh\.com)?))*\s*$'
+  fix: Keep curve25519-sha256 after the hybrid so older clients can still connect; a fallback keeps the next change a configuration change.
