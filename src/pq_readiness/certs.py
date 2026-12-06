@@ -11,8 +11,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 
 from cryptography import x509
-from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa
+from cryptography.hazmat.primitives.asymmetric import dsa, ec, ed448, ed25519, rsa, x448, x25519
 from cryptography.x509.oid import NameOID
+
+QUANTUM_VULNERABLE = frozenset({"RSA", "ECDSA", "Ed25519", "Ed448", "X25519", "X448", "DSA"})
 
 
 @dataclass(frozen=True)
@@ -27,7 +29,7 @@ class CertificateInfo:
 
     @property
     def quantum_vulnerable(self) -> bool:
-        return self.key_type in {"RSA", "ECDSA", "Ed25519", "Ed448", "DSA"}
+        return self.key_type in QUANTUM_VULNERABLE
 
     def days_left(self, now: datetime | None = None) -> int:
         return (self.not_after - (now or datetime.now(UTC))).days
@@ -36,7 +38,8 @@ class CertificateInfo:
 _CURVES = {"secp256r1": "P-256", "secp384r1": "P-384", "secp521r1": "P-521"}
 
 
-def _name(name: x509.Name) -> str:
+def display_name(name: x509.Name) -> str:
+    """Common name, else organisation, else the full distinguished name."""
     common = name.get_attributes_for_oid(NameOID.COMMON_NAME)
     if common:
         return str(common[0].value)
@@ -44,19 +47,23 @@ def _name(name: x509.Name) -> str:
     return str(organisation[0].value) if organisation else name.rfc4514_string()
 
 
-def _key(cert: x509.Certificate) -> tuple[str, str]:
-    key = cert.public_key()
-    if isinstance(key, rsa.RSAPublicKey):
+def describe_key(key: object) -> tuple[str, str]:
+    """(key type, size or curve) of a public or private key object, e.g. ("ECDSA", "P-256")."""
+    if isinstance(key, rsa.RSAPublicKey | rsa.RSAPrivateKey):
         return "RSA", f"{key.key_size} bits"
-    if isinstance(key, ec.EllipticCurvePublicKey):
+    if isinstance(key, ec.EllipticCurvePublicKey | ec.EllipticCurvePrivateKey):
         return "ECDSA", _CURVES.get(key.curve.name, key.curve.name)
-    if isinstance(key, ed25519.Ed25519PublicKey):
+    if isinstance(key, ed25519.Ed25519PublicKey | ed25519.Ed25519PrivateKey):
         return "Ed25519", "255 bits"
-    if isinstance(key, ed448.Ed448PublicKey):
+    if isinstance(key, ed448.Ed448PublicKey | ed448.Ed448PrivateKey):
         return "Ed448", "448 bits"
-    if isinstance(key, dsa.DSAPublicKey):
+    if isinstance(key, x25519.X25519PublicKey | x25519.X25519PrivateKey):
+        return "X25519", "255 bits"
+    if isinstance(key, x448.X448PublicKey | x448.X448PrivateKey):
+        return "X448", "448 bits"
+    if isinstance(key, dsa.DSAPublicKey | dsa.DSAPrivateKey):
         return "DSA", f"{key.key_size} bits"
-    return type(key).__name__, ""
+    return type(key).__name__.removesuffix("PublicKey").removesuffix("PrivateKey").lstrip("_"), ""
 
 
 def _signature(cert: x509.Certificate) -> str:
@@ -73,10 +80,10 @@ def _is_ca(cert: x509.Certificate) -> bool:
 
 def analyse(der: bytes) -> CertificateInfo:
     cert = x509.load_der_x509_certificate(der)
-    key_type, key_detail = _key(cert)
+    key_type, key_detail = describe_key(cert.public_key())
     return CertificateInfo(
-        subject=_name(cert.subject),
-        issuer=_name(cert.issuer),
+        subject=display_name(cert.subject),
+        issuer=display_name(cert.issuer),
         key_type=key_type,
         key_detail=key_detail,
         signature_algorithm=_signature(cert),
