@@ -39,7 +39,7 @@ def test_repo_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     assert main(["repo", str(tmp_path), "--rules", str(rules)]) == 1
     out = capsys.readouterr().out
     assert (
-        "  a.py:1  [high] RSA key (RSA)" in out
+        "  a.py:1  [high] RSA key (RSA, hard-coded)" in out
         and "2. Long-lived keys" in out
         and "fix: x" in out
         and "finding(s) in code" in out

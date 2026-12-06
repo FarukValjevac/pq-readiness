@@ -77,7 +77,9 @@ def test_repo_markdown_has_the_same_layout() -> None:
     )
     assert md.startswith("# Post-quantum readiness report\n\nCodebase `sample-app`, checked 2026-12-05")
     assert "## Summary" in md and "| 1. Key exchange: recorded traffic can be decrypted later | 1 |" in md
-    assert "- **RSA key generation or use** (RSA, high) at `auth.py:4`" in md and "  Fix: RSA is broken" in md
+    assert (
+        "- **RSA key generation or use** (RSA, high, hard-coded) at `auth.py:4`" in md and "  Fix: RSA is broken" in md
+    )
     assert "| jsonwebtoken | 9.0.2 | classical-only |" in md
     assert "Catalogue reviewed 2026-12-06; check the release notes" in md
     assert "  Deadline: 2035-01-01 (draft), NIST disallows quantum-vulnerable public-key algorithms." in md

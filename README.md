@@ -103,12 +103,12 @@ ML-KEM / ML-DSA (Go 1.24, Node.js 24.7.0, Java 24, .NET 10, OpenSSL 3.5).
 
 ```
 1. Key exchange: recorded traffic can be decrypted later
-  nginx.conf:3  [high] TLS key-exchange groups without ML-KEM (ECDH)
+  nginx.conf:3  [high] TLS key-exchange groups without ML-KEM (ECDH, configurable)
     ssl_ecdh_curve X25519:prime256v1;
     fix: Offer the hybrid group X25519MLKEM768 first (OpenSSL 3.5+, Go 1.24+, current browsers) …
 
 2. Long-lived keys
-  auth.py:4  [high] RSA key generation or use (RSA)
+  auth.py:4  [high] RSA key generation or use (RSA, hard-coded)
     …
 Report written to reports/my-app-report.md
 5 finding(s) in code, 0 of 0 crypto librar(ies) need action
