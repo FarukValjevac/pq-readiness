@@ -127,6 +127,46 @@ CASES: list[tuple[str, str, str, str]] = [
     ),
     ("code-signing-tool", "release.sh", "apksigner sign --ks release.jks app.apk", "apksigner verify app.apk"),
     ("code-signing-tool", "app.gradle", "    signingConfigs {", "    buildTypes {"),
+    (
+        "tls-hybrid-not-first",
+        "nginx.conf",
+        "ssl_ecdh_curve X25519:X25519MLKEM768;",
+        "ssl_ecdh_curve X25519MLKEM768:X25519;",
+    ),
+    ("tls-hybrid-not-first", "openssl.cnf", "Groups = x25519:X25519MLKEM768", "Groups = X25519MLKEM768:x25519"),
+    ("tls-hybrid-not-first", "server.js", "ecdhCurve: 'X25519:X25519MLKEM768',", "ecdhCurve: 'X25519MLKEM768:X25519',"),
+    (
+        "tls-hybrid-not-first",
+        "server.go",
+        "CurvePreferences: []tls.CurveID{tls.X25519, tls.X25519MLKEM768},",
+        "CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519},",
+    ),
+    ("tls-pq-no-fallback", "nginx.conf", "ssl_ecdh_curve X25519MLKEM768;", "ssl_ecdh_curve X25519MLKEM768:X25519;"),
+    (
+        "tls-pq-no-fallback",
+        "openssl.cnf",
+        "Groups = X25519MLKEM768:SecP256r1MLKEM768",
+        "Groups = X25519MLKEM768:x25519",
+    ),
+    ("tls-pq-no-fallback", "server.ts", 'ecdhCurve: "X25519MLKEM768",', 'ecdhCurve: "X25519MLKEM768:X25519",'),
+    (
+        "tls-pq-no-fallback",
+        "server.go",
+        "CurvePreferences: []tls.CurveID{tls.X25519MLKEM768},",
+        "CurvePreferences: []tls.CurveID{tls.X25519MLKEM768, tls.X25519},",
+    ),
+    (
+        "ssh-kex-hybrid-not-first",
+        "sshd_config",
+        "KexAlgorithms curve25519-sha256,mlkem768x25519-sha256",
+        "KexAlgorithms mlkem768x25519-sha256,curve25519-sha256",
+    ),
+    (
+        "ssh-kex-no-fallback",
+        "sshd_config",
+        "KexAlgorithms mlkem768x25519-sha256",
+        "KexAlgorithms mlkem768x25519-sha256,curve25519-sha256",
+    ),
     ("token-no-expiry", "auth.js", "jwt.sign({ sub: id }, secret);", "jwt.sign({ sub: id, exp: soon }, secret)"),
     (
         "token-no-expiry",
@@ -160,3 +200,19 @@ def test_sample_app_has_exactly_the_expected_findings() -> None:
         ("nginx.conf", 2, "tls-legacy-protocol"),
         ("nginx.conf", 3, "tls-classical-groups"),
     }
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "ssl_ecdh_curve X25519MLKEM768:X25519;",
+        "ssl_ecdh_curve X25519:prime256v1;",
+        "ssl_ecdh_curve X25519:X25519MLKEM768;",
+        "ssl_ecdh_curve X25519MLKEM768;",
+    ],
+)
+def test_each_group_list_gets_at_most_one_key_exchange_rule(line: str) -> None:
+    """A list is either fine, classical-only, hybrid-not-first or without fallback: never two of them."""
+    ids = {"tls-classical-groups", "tls-hybrid-not-first", "tls-pq-no-fallback"}
+    hits = [i for i in ids if any(p.search(line) for p in RULES[i].patterns)]
+    assert len(hits) <= 1, hits

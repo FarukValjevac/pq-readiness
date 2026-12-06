@@ -19,3 +19,26 @@
     - 'ssl_protocols\s[^;]*TLSv1(\.[012])?(?![.\d])'
     - '\b(PROTOCOL_TLSv1(_[12])?|TLSVersion\.TLSv1(_[12])?|VersionTLS1[012]|SslProtocols\.Tls1[12]?\b|TLSv1_2_method)'
   fix: Post-quantum key exchange needs TLS 1.3. Require TLS 1.3 where clients allow it.
+- id: tls-hybrid-not-first
+  title: Hybrid post-quantum group offered after a classical group
+  algorithm: ECDH
+  category: key-exchange
+  severity: high
+  files: ["*.conf", "nginx*", "*.cnf", "*.py", "*.js", "*.ts", "*.go", "*.yaml", "*.yml", "*.toml"]
+  patterns:
+    # nginx, OpenSSL and Node.js lists: a classical group first, an ML-KEM group later
+    - '(?:ssl_ecdh_curve\s+|ssl_conf_command\s+Groups\s+|^\s*Groups\s*=\s*|ecdhCurve\s*[:=]\s*["''`])(?![\w-]*MLKEM)[\w-]+:.*MLKEM'
+    # Go: CurvePreferences with a classical curve before an ML-KEM one
+    - 'CurvePreferences\s*[:=]\s*\[\]tls\.CurveID\{\s*tls\.(?!\w*MLKEM)\w+\s*,.*MLKEM'
+  fix: Put the hybrid group (X25519MLKEM768) first; a peer that prefers the first common group otherwise picks the classical one, and that traffic can be decrypted later.
+- id: tls-pq-no-fallback
+  title: Only post-quantum groups, without a classical fallback
+  algorithm: ML-KEM
+  category: protocol
+  severity: medium
+  files: ["*.conf", "nginx*", "*.cnf", "*.py", "*.js", "*.ts", "*.go", "*.yaml", "*.yml", "*.toml"]
+  patterns:
+    - '(?:ssl_ecdh_curve\s+|ssl_conf_command\s+Groups\s+|^\s*Groups\s*=\s*)[\w-]*MLKEM[\w-]*(?::[\w-]*MLKEM[\w-]*)*\s*;?\s*$'
+    - 'ecdhCurve\s*[:=]\s*["''`][\w-]*MLKEM[\w-]*(?::[\w-]*MLKEM[\w-]*)*["''`]'
+    - 'CurvePreferences\s*[:=]\s*\[\]tls\.CurveID\{\s*tls\.\w*MLKEM\w*(?:\s*,\s*tls\.\w*MLKEM\w*)*\s*,?\s*\}'
+  fix: Keep a classical group (X25519) after the hybrid one; clients without ML-KEM support otherwise can't connect, and a fallback makes the next algorithm change a configuration change.
