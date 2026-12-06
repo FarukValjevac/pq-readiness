@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -13,16 +14,20 @@ def test_lockfiles() -> None:
     assert libs == {
         ("npm", "jsonwebtoken", "9.0.2", "classical-only"),
         ("npm", "@noble/post-quantum", "0.4.0", "pq-library"),
+        ("npm", "jose", "5.9.6", "upgrade"),
+        ("npm", "node-forge", "1.3.1", "classical-only"),
+        ("npm", "elliptic", "6.6.1", "classical-only"),
         ("pypi", "PyJWT", "2.10.1", "classical-only"),
         ("pypi", "rsa", "4.9", "classical-only"),
         ("maven", "org.bouncycastle:bcprov-jdk18on", "1.78.1", "upgrade"),
-        ("nuget", "System.IdentityModel.Tokens.Jwt", "8.3.0", "classical-only"),
-        # from pnpm-lock.yaml, yarn.lock and gradle.lockfile
-        ("npm", "jose", "5.9.6", "classical-only"),
-        ("npm", "node-forge", "1.3.1", "classical-only"),
-        ("npm", "elliptic", "6.6.1", "classical-only"),
-        ("maven", "com.nimbusds:nimbus-jose-jwt", "9.47", "classical-only"),
         ("maven", "org.bouncycastle:bcprov-jdk18on", "1.80", "pq-capable"),
+        ("maven", "com.nimbusds:nimbus-jose-jwt", "9.47", "classical-only"),
+        ("nuget", "System.IdentityModel.Tokens.Jwt", "8.3.0", "upgrade"),
+        ("golang", "golang.org/x/crypto", "v0.31.0", "upgrade"),
+        ("golang", "github.com/cloudflare/circl", "v1.5.0", "pq-capable"),
+        ("golang", "github.com/golang-jwt/jwt/v5", "v5.2.1", "classical-only"),
+        ("cargo", "rustls", "0.23.20", "upgrade"),
+        ("cargo", "jsonwebtoken", "9.3.0", "classical-only"),
     }
 
 
@@ -108,3 +113,48 @@ def test_purls_for_new_ecosystems() -> None:
     assert purl("golang", "golang.org/x/crypto", "v0.31.0") == "pkg:golang/golang.org/x/crypto@v0.31.0"
     assert purl("cargo", "rustls", "0.23.20") == "pkg:cargo/rustls@0.23.20"
     assert purl("npm", "@noble/post-quantum", "0.4.0") == "pkg:npm/%40noble/post-quantum@0.4.0"
+
+
+@pytest.mark.parametrize(
+    ("ecosystem", "name", "old", "new"),
+    [
+        ("npm", "jose", "6.0.11", "6.1.0"),
+        ("pypi", "cryptography", "47.0.0", "48.0.0"),
+        ("maven", "org.bouncycastle:bcprov-jdk18on", "1.78.1", "1.79"),
+        ("nuget", "BouncyCastle.Cryptography", "2.4.0", "2.5.0"),
+        ("golang", "golang.org/x/crypto", "v0.37.0", "v0.38.0"),
+        ("cargo", "rustls", "0.23.26", "0.23.27"),
+    ],
+)
+def test_pq_since_per_ecosystem(ecosystem: str, name: str, old: str, new: str) -> None:
+    from pq_readiness.libraries import _version_tuple, known
+
+    info = known()[ecosystem][name.lower()]
+    assert info["status"] == "pq-since" and info["source"].startswith("https://")
+    assert _version_tuple(old) < _version_tuple(info["version"]) <= _version_tuple(new)
+
+
+def test_every_entry_has_a_source_and_the_loader_rejects_gaps() -> None:
+    from datetime import date
+
+    from pq_readiness.libraries import CatalogueError, _catalogue, reviewed, validate
+
+    assert all(
+        info["source"].startswith("https://") for libs in validate(_catalogue()).values() for info in libs.values()
+    )
+    assert isinstance(reviewed(), date)
+    good = {"status": "classical-only", "note": "n", "source": "https://example.org"}
+    cases: list[tuple[dict[str, Any], str]] = [
+        ({"libraries": {}}, "reviewed"),
+        ({"reviewed": date(2026, 1, 1), "libraries": {"npm": {"x": {**good, "status": "maybe"}}}}, "status"),
+        ({"reviewed": date(2026, 1, 1), "libraries": {"npm": {"x": {**good, "source": ""}}}}, "source"),
+        ({"reviewed": date(2026, 1, 1), "libraries": {"npm": {"x": {**good, "status": "pq-since"}}}}, "version"),
+    ]
+    for broken, message in cases:
+        with pytest.raises(CatalogueError, match=message):
+            validate(broken)
+
+
+def test_found_libraries_carry_their_source() -> None:
+    lib = next(lib for lib in find_libraries(LOCKFILES) if lib.name == "jose")
+    assert lib.source == "https://github.com/panva/jose/releases/tag/v6.1.0" and "(upgrade to 6.1.0+)" in lib.note
