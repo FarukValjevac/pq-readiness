@@ -1,0 +1,37 @@
+# Code and commit signing: long-lived signing keys whose signatures must stay trustworthy for years.
+- id: git-commit-signing
+  title: Git commit or tag signing key
+  algorithm: Signing key
+  category: key
+  severity: low
+  files: [".gitconfig", "*.gitconfig", "gitconfig", "*.sh", "*.bash", "*.yml", "*.yaml", "Makefile", "Dockerfile"]
+  patterns:
+    - '^\s*(?:gpgsign|signingkey)\s*=\s*\S'
+    - '^\s*format\s*=\s*(?:ssh|x509)\b'
+    - '\bgit\s+config\b.*\b(?:commit\.gpgsign|tag\.gpgsign|user\.signingkey|gpg\.format)\b'
+    - '\bgpg\b.*--(?:quick-)?(?:gen|generate|full-gen|full-generate)-key\b'
+  fix: Signing keys are RSA, ECDSA or Ed25519 today. Record which keys sign commits and tags, keep them rotated and plan ML-DSA keys once Git and GPG support them.
+- id: cosign-key
+  title: Container or artifact signing with a cosign key
+  algorithm: ECDSA
+  category: key
+  severity: medium
+  files: ["*.sh", "*.bash", "*.yml", "*.yaml", "Makefile", "Dockerfile", "Justfile", "*.json"]
+  patterns:
+    - '\bcosign\s+(?:sign|sign-blob|attest)\b.*--key\b'
+    - '\bcosign\s+generate-key-pair\b'
+    - '^\s*-?\s*(?:cosign\.key|key:\s*cosign\.key)\b'
+  fix: cosign keys are ECDSA P-256 by default. Keep the key in a KMS, rotate it, and track post-quantum signing support in Sigstore.
+- id: code-signing-tool
+  title: Code signing with jarsigner, signtool or apksigner
+  algorithm: Signing key
+  category: key
+  severity: medium
+  files: ["*.sh", "*.bash", "*.ps1", "*.cmd", "*.bat", "*.yml", "*.yaml", "Makefile", "Dockerfile", "pom.xml", "*.gradle", "*.gradle.kts", "*.csproj", "*.props", "*.targets"]
+  patterns:
+    - '\bjarsigner\b'
+    - '<artifactId>maven-jarsigner-plugin</artifactId>'
+    - '\b(?:signtool(?:\.exe)?|AzureSignTool)\s+sign\b'
+    - '\bapksigner\s+sign\b'
+    - '\bsigningConfigs\s*\{'
+  fix: Code-signing keys are RSA or ECDSA and their signatures are checked for years. Inventory the keys and certificates, keep them in an HSM or KMS, and plan ML-DSA once the platform supports it.
