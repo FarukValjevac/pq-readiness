@@ -11,6 +11,8 @@
   date; jose (6.1.0) and pycryptodome (4.2.0) are now post-quantum capable.
 - Runtime versions (Go, Node.js, Java, .NET, OpenSSL) are checked for ML-KEM / ML-DSA support.
 - Every library and runtime that needs action names the version to upgrade to or the replacement, with its source.
+- Crypto agility: each finding is marked hard-coded or configurable, TLS and SSH key-exchange lists are checked for a
+  hybrid offered first with a classical fallback, and reports and the CBOM show agility indicators.
 - `PQ_READINESS_OUT` collects every run in a dated folder.
 
 ## 0.3.0 (2026-12-05)

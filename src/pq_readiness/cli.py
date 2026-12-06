@@ -132,6 +132,11 @@ def check_repo(args: argparse.Namespace) -> int:
         print(f"    fix: {f.rule.fix}")
         for d in upcoming_for_algorithm(f.rule.algorithm, date.today()):
             print(f"    deadline: {d.date.isoformat()} ({d.status}) {d.title}")
+    if findings:
+        print("\nCrypto agility:")
+        for indicator in agility.indicators(findings):
+            print(f"  {indicator.name}: {indicator.value}")
+            print(f"    {indicator.meaning} Next: {indicator.next_step}")
     libraries = find_libraries(path)
     if libraries:
         print("\nCrypto libraries:")

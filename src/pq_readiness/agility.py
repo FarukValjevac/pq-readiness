@@ -10,6 +10,7 @@ A finding is
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 
 from .scanner import Finding
@@ -57,3 +58,60 @@ def label(finding: Finding) -> str:
     """For reports: 'hard-coded', 'configurable' or 'source unknown'."""
     kind = classify(finding)
     return "source unknown" if kind == UNKNOWN else kind
+
+
+@dataclass(frozen=True)
+class Indicator:
+    key: str  # stable id for the CBOM property
+    name: str
+    value: str
+    meaning: str
+    next_step: str
+
+
+_CLASSICAL_LISTS = {"tls-classical-groups", "ssh-kex-classical"}
+_NOT_FIRST = {"tls-hybrid-not-first", "ssh-kex-hybrid-not-first"}
+_NO_FALLBACK = {"tls-pq-no-fallback", "ssh-kex-no-fallback"}
+
+
+def indicators(findings: list[Finding]) -> list[Indicator]:
+    """Transparent indicators computed from the findings only; deliberately no combined score."""
+    kinds = [classify(f) for f in findings]
+    hard, configurable, unknown = (kinds.count(k) for k in (HARD_CODED, CONFIGURABLE, UNKNOWN))
+    known = hard + configurable
+    share = f"{round(100 * hard / known)} %" if known else "n/a"
+    files = {f.path for f in findings}
+    algorithms = sorted({f.rule.algorithm for f in findings})
+    rules = [f.rule.id for f in findings]
+    classical = sum(r in _CLASSICAL_LISTS for r in rules)
+    not_first = sum(r in _NOT_FIRST for r in rules)
+    no_fallback = sum(r in _NO_FALLBACK for r in rules)
+    return [
+        Indicator(
+            "hard-coded-share",
+            "Hard-coded uses",
+            f"{share} ({hard} hard-coded, {configurable} configurable, {unknown} source unknown)",
+            "How many uses need a code change to swap the algorithm.",
+            "Read algorithm choices from configuration so the next change is a setting, not a release."
+            if hard
+            else "Keep algorithm choices in configuration.",
+        ),
+        Indicator(
+            "spread",
+            "Spread",
+            f"{len(files)} file(s), {len(algorithms)} algorithm(s){': ' + ', '.join(algorithms) if algorithms else ''}",
+            "How many places a swap touches.",
+            "Route cryptography through one module or library so a swap happens in one place."
+            if len(files) > 1
+            else "Keep cryptography in one place.",
+        ),
+        Indicator(
+            "key-exchange-settings",
+            "Key-exchange settings",
+            f"{classical} classical only, {not_first} hybrid not first, {no_fallback} without fallback",
+            "Whether TLS and SSH settings offer a hybrid post-quantum exchange first and keep a classical fallback.",
+            "Offer X25519MLKEM768 (SSH: mlkem768x25519-sha256) first and keep X25519 as fallback."
+            if classical or not_first or no_fallback
+            else "No key-exchange settings to change were found.",
+        ),
+    ]
