@@ -26,6 +26,65 @@ CASES: list[tuple[str, str, str, str]] = [
     ("ssh-classical-key", "deploy_key.pub", "ssh-ed25519 AAAAC3Nza user@host", "# ssh-ed25519 notes"),
     ("ssh-classical-key", "id_rsa", "-----BEGIN RSA PRIVATE KEY-----", "-----BEGIN PUBLIC KEY-----"),
     ("jwt-ecdsa", "auth.ts", "sign(p, key, { algorithm: 'ES256' })", "algorithm: 'EDDSA'"),
+    (
+        "token-long-lifetime",
+        "auth.js",
+        "jwt.sign(p, key, { expiresIn: '30d' })",
+        "jwt.sign(p, key, { expiresIn: '15m' })",
+    ),
+    ("token-long-lifetime", "auth.ts", 'const opts = { expiresIn: "48h" }', 'const opts = { expiresIn: "1d" }'),
+    ("token-long-lifetime", "auth.js", "sign(p, k, { expiresIn: 2592000 })", "sign(p, k, { expiresIn: 3600 })"),
+    (
+        "token-long-lifetime",
+        "auth.py",
+        '"exp": datetime.now(UTC) + timedelta(days=30),',
+        '"exp": datetime.now(UTC) + timedelta(minutes=15),',
+    ),
+    (
+        "token-long-lifetime",
+        "auth.py",
+        "ACCESS_TOKEN_EXPIRES = timedelta(hours=48)",
+        "cache_expiry = timedelta(hours=2)",
+    ),
+    (
+        "token-long-lifetime",
+        "Tokens.java",
+        ".setExpiration(Date.from(now.plus(Duration.ofDays(30))))  // token",
+        ".setExpiration(Date.from(now.plus(Duration.ofMinutes(15))))  // token",
+    ),
+    (
+        "token-long-lifetime",
+        "Tokens.cs",
+        "Expires = DateTime.UtcNow.AddDays(30),",
+        "Expires = DateTime.UtcNow.AddMinutes(15),",
+    ),
+    (
+        "token-long-lifetime",
+        "auth.go",
+        '"exp": time.Now().Add(time.Hour * 24 * 30).Unix(),',
+        '"exp": time.Now().Add(time.Minute * 15).Unix(),',
+    ),
+    (
+        "token-long-lifetime",
+        "auth.go",
+        "ExpiresAt: jwt.NewNumericDate(time.Now().AddDate(0, 1, 0)),",
+        "AddDate(0, 0, 1)",
+    ),
+    ("token-long-lifetime", ".env", "JWT_EXPIRES_IN=30d", "JWT_EXPIRES_IN=15m"),
+    ("token-long-lifetime", "config.yaml", "access_token_ttl: 7d", "cache_ttl: 7d"),
+    (
+        "token-no-expiry",
+        "auth.js",
+        "const t = jwt.sign({ sub: user.id }, process.env.SECRET)",
+        "jwt.sign({ sub: id }, s, opts)",
+    ),
+    ("token-no-expiry", "auth.js", "jwt.sign({ sub: id }, secret);", "jwt.sign({ sub: id, exp: soon }, secret)"),
+    (
+        "token-no-expiry",
+        "auth.py",
+        'jwt.encode({"sub": "1"}, key, algorithm="RS256")',
+        'jwt.encode({"sub": "1", "exp": exp}, k)',
+    ),
 ]
 
 
@@ -48,6 +107,7 @@ def test_sample_app_has_exactly_the_expected_findings() -> None:
     assert found == {
         ("auth.py", 4, "rsa-keygen"),
         ("auth.py", 5, "jwt-rsa"),
+        ("auth.py", 5, "token-no-expiry"),
         ("nginx.conf", 2, "tls-legacy-protocol"),
         ("nginx.conf", 3, "tls-classical-groups"),
     }

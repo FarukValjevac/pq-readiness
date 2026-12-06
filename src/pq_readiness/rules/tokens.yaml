@@ -1,0 +1,35 @@
+# Token lifetimes. "Long" means more than about a day: a signature that can be forged later should protect as
+# little as possible, and a short lifetime is the cheapest way to get there before ML-DSA tokens exist.
+- id: token-long-lifetime
+  title: Token that lives longer than a day
+  algorithm: JWT
+  category: signature
+  severity: medium
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.kt", "*.cs", "*.go", "*.json", "*.yaml", "*.yml", "*.toml", "*.env", ".env*", "*.properties"]
+  patterns:
+    # expiresIn: '30d' / "7 days" / '48h' (jsonwebtoken, jose) and seconds from 100000 on
+    - '\bexpiresIn\s*:\s*["''`](?:(?:[2-9]|[1-9]\d+)\s*(?:d|days?)|\d+\s*(?:w|weeks?|y|years?|months?)|(?:2[5-9]|[3-9]\d|[1-9]\d{2,})\s*(?:h|hrs?|hours?))["''`]'
+    - '\bexpiresIn\s*:\s*[1-9]\d{5,}\b'
+    # Python: exp=… timedelta(days=30) on an expiry line
+    - '(?i)(?:exp|expir|lifetime|ttl).*timedelta\(\s*(?:days\s*=\s*(?:[2-9]|[1-9]\d+)|weeks\s*=\s*[1-9]|hours\s*=\s*(?:2[5-9]|[3-9]\d|[1-9]\d{2,}))'
+    # Java / Kotlin: Duration.ofDays(30), plusDays(30) on an expiry or token line
+    - '(?i)(?:expir|lifetime|ttl|token).*(?:Duration\.ofDays\(\s*(?:[2-9]|[1-9]\d+)\s*\)|Duration\.ofHours\(\s*(?:2[5-9]|[3-9]\d|[1-9]\d{2,})\s*\)|\.plus(?:Days\(\s*(?:[2-9]|[1-9]\d+)\s*\)|Weeks\(|Months\(|Years\())'
+    # C#: Expires = DateTime.UtcNow.AddDays(30)
+    - '(?i)\bExpires\s*=\s*DateTime(?:Offset)?\.(?:Utc)?Now\.Add(?:Days\(\s*(?:[2-9]|[1-9]\d+)\s*\)|Hours\(\s*(?:2[5-9]|[3-9]\d|[1-9]\d{2,})\s*\)|Months\(|Years\()'
+    # Go: "exp": time.Now().Add(time.Hour * 24 * 30), ExpiresAt: …AddDate(0, 1, 0)
+    - '(?:"exp"|ExpiresAt)\s*:.*time\.Now\(\)\.Add(?:Date\(\s*(?:[1-9]\d*\s*,|0\s*,\s*[1-9]\d*\s*,|0\s*,\s*0\s*,\s*(?:[2-9]|[1-9]\d+)\s*\))|\(\s*(?:time\.Hour\s*\*\s*(?:2[5-9]|[3-9]\d|[1-9]\d{2,}|24\s*\*\s*(?:[2-9]|[1-9]\d+))|(?:2[5-9]|[3-9]\d|[1-9]\d{2,})\s*\*\s*time\.Hour|24\s*\*\s*(?:[2-9]|[1-9]\d+)\s*\*\s*time\.Hour))'
+    # Configuration: JWT_EXPIRES_IN=30d, token_ttl: 7d, accessTokenLifetime: "48h"
+    - '(?i)\b\w*(?:jwt|token)\w*(?:expir|ttl|lifetime)\w*["'']?\s*[:=]\s*["'']?(?:(?:[2-9]|[1-9]\d+)\s*(?:d|days?)|\d+\s*(?:w|weeks?|y|years?|months?)|(?:2[5-9]|[3-9]\d|[1-9]\d{2,})\s*(?:h|hrs?|hours?))\b'
+  fix: Keep tokens short-lived (minutes to hours) and renew them; long-lived signed tokens are what a forged signature would unlock once RSA and ECDSA fall.
+- id: token-no-expiry
+  title: JWT created without an expiry
+  algorithm: JWT
+  category: signature
+  severity: medium
+  files: ["*.py", "*.js", "*.ts"]
+  patterns:
+    # jwt.sign({ … }, secret) with an inline payload without exp and no options argument
+    - '\bjwt\.sign\(\s*\{(?![^}]*\bexp\b)[^{}]*\}\s*,\s*[^,(){}]+\)'
+    # jwt.encode({ … }, key, …) with an inline payload without "exp"
+    - '\bjwt\.encode\(\s*\{(?![^}]*["'']exp["''])[^{}]*\}'
+  fix: Set an expiry on every token (exp claim or expiresIn) and keep it short; a token without one stays valid until its key is rotated.
