@@ -64,6 +64,68 @@ def _packages(path: Path) -> Iterator[tuple[str, str, str]]:
         for framework in json.loads(text).get("dependencies", {}).values():
             for package, info in framework.items():
                 yield "nuget", package, str(info.get("resolved", "?"))
+    elif name == "go.mod":
+        yield from _go_mod(text)
+    elif name == "go.sum" and not (path.parent / "go.mod").exists():
+        for module, version in sorted(set(re.findall(r"^(\S+) (v[^\s/]+)(?:/go\.mod)? h1:", text, re.M))):
+            yield "golang", module, version
+    elif name == "Cargo.lock":
+        for package in tomllib.loads(text).get("package", []):
+            yield "cargo", str(package.get("name", "")), str(package.get("version", ""))
+    elif name == "pnpm-lock.yaml":
+        yield from _pnpm(text)
+    elif name == "yarn.lock":
+        yield from _yarn(text)
+    elif name == "gradle.lockfile":
+        for match in re.finditer(r"^([\w.\-]+):([\w.\-]+):([^=\s]+)=", text, re.M):
+            yield "maven", f"{match[1]}:{match[2]}", match[3]
+
+
+def _go_mod(text: str) -> Iterator[tuple[str, str, str]]:
+    """Modules from `require` lines and blocks; replace and exclude directives are ignored."""
+    block = False
+    for line in text.splitlines():
+        line = line.split("//", 1)[0].strip()
+        if line.startswith("require ("):
+            block = True
+            continue
+        if block and line == ")":
+            block = False
+            continue
+        if line.startswith("require "):
+            line = line.removeprefix("require ").strip()
+        elif not block:
+            continue
+        parts = line.split()
+        if len(parts) == 2 and parts[1].startswith("v"):
+            yield "golang", parts[0], parts[1]
+
+
+def _split_spec(spec: str) -> tuple[str, str]:
+    """`@scope/name@1.2.3` or `name@npm:^1.2` → (name, rest)."""
+    at = spec.find("@", 1)
+    return (spec[:at], spec[at + 1 :]) if at > 0 else (spec, "")
+
+
+def _pnpm(text: str) -> Iterator[tuple[str, str, str]]:
+    packages = (yaml.safe_load(text) or {}).get("packages") or {}
+    for key in packages:
+        spec = re.sub(r"\(.*\)$", "", str(key).strip("'\"").removeprefix("/"))  # drop peer-dependency suffixes
+        name, version = _split_spec(spec)
+        if not version and "/" in spec:  # pnpm v5: /name/1.2.3 and /@scope/name/1.2.3
+            name, _, version = spec.rpartition("/")
+        if name and version:
+            yield "npm", name, version.split("_", 1)[0]
+
+
+def _yarn(text: str) -> Iterator[tuple[str, str, str]]:
+    """Yarn v1 (`version "1.2.3"`) and Berry (`version: 1.2.3`) lockfiles."""
+    for header, body in re.findall(r'^("?[^\s#][^\n]*):\n((?:[ \t]+[^\n]*\n?)+)', text, re.M):
+        first = header.split(",")[0].strip().strip('"')
+        version = re.search(r'^\s+version:?\s+"?([^"\s]+)"?', body, re.M)
+        name, _ = _split_spec(first)
+        if version and name and not name.startswith("__"):
+            yield "npm", name, version[1]
 
 
 def find_libraries(root: Path) -> list[Library]:
@@ -72,7 +134,7 @@ def find_libraries(root: Path) -> list[Library]:
     for path in files(root):
         try:
             packages = list(_packages(path))
-        except ValueError, tomllib.TOMLDecodeError:
+        except ValueError, tomllib.TOMLDecodeError, yaml.YAMLError, AttributeError:
             continue  # not a lockfile we can read; the rest of the scan continues
         for ecosystem, name, version in packages:
             info = catalogue.get(ecosystem, {}).get(name.lower())
