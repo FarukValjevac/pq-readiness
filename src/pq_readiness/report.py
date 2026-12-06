@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import IntEnum
 
+from . import agility
 from .certs import CertificateInfo, analyse_chain
 from .deadlines import Deadline, upcoming_for_algorithm, upcoming_for_certificates, upcoming_for_key
 from .keys import LEAK_FIX, KeyItem
@@ -200,7 +201,10 @@ def render_repo_markdown(
         if items:
             lines += ["", f"## {URGENCY_LABEL[category]}", ""]
             for f in items:
-                lines.append(f"- **{f.rule.title}** ({f.rule.algorithm}, {f.rule.severity}) at `{f.path}:{f.line}`  ")
+                where = f"`{f.path}:{f.line}`"
+                lines.append(
+                    f"- **{f.rule.title}** ({f.rule.algorithm}, {f.rule.severity}, {agility.label(f)}) at {where}  "
+                )
                 lines.append(f"  Fix: {f.rule.fix}")
                 for d in upcoming_for_algorithm(f.rule.algorithm, now.date()):
                     lines.append(f"  Deadline: {d.date.isoformat()} ({d.status}), {d.title}.")

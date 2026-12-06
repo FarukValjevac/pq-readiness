@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
-from . import __version__, baseline, plan
+from . import __version__, agility, baseline, plan
 from .cbom import build_cbom
 from .deadlines import upcoming_for_algorithm, upcoming_for_key
 from .keys import LEAK_FIX, find_keys
@@ -127,7 +127,8 @@ def check_repo(args: argparse.Namespace) -> int:
         if f.rule.category != section:
             section = f.rule.category
             print(f"\n{URGENCY_LABEL[section]}")
-        print(f"  {f.path}:{f.line}  [{f.rule.severity}] {f.rule.title} ({f.rule.algorithm})\n    {f.snippet}")
+        print(f"  {f.path}:{f.line}  [{f.rule.severity}] {f.rule.title} ({f.rule.algorithm}, {agility.label(f)})")
+        print(f"    {f.snippet}")
         print(f"    fix: {f.rule.fix}")
         for d in upcoming_for_algorithm(f.rule.algorithm, date.today()):
             print(f"    deadline: {d.date.isoformat()} ({d.status}) {d.title}")
