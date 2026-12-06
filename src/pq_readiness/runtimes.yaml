@@ -1,0 +1,9 @@
+# Runtimes and the first version whose standard library has ML-KEM / ML-DSA. Checked on the review date against
+# each project's own repository or release notes; a runtime below the version needs an upgrade.
+reviewed: 2026-12-06
+runtimes:
+  go: {label: Go, version: "1.24", note: "crypto/mlkem and X25519MLKEM768 in crypto/tls", source: "https://go.dev/doc/go1.24"}
+  openssl: {label: OpenSSL, version: "3.5.0", note: "ML-KEM, ML-DSA and SLH-DSA; X25519MLKEM768 in TLS", source: "https://github.com/openssl/openssl/blob/master/NEWS.md"}
+  node: {label: Node.js, version: "24.7.0", note: "ML-DSA (24.6.0) and ML-KEM (24.7.0) in node:crypto", source: "https://github.com/nodejs/node/blob/main/doc/changelogs/CHANGELOG_V24.md"}
+  java: {label: Java, version: "24", note: "ML-KEM (JEP 496) and ML-DSA (JEP 497) in the JDK", source: "https://openjdk.org/projects/jdk/24/"}
+  dotnet: {label: .NET, version: "10.0", note: "MLKem and MLDsa in System.Security.Cryptography", source: "https://github.com/dotnet/runtime/blob/v10.0.0/src/libraries/Common/src/System/Security/Cryptography/MLKem.cs"}
