@@ -20,16 +20,17 @@ class Finding:
     snippet: str
 
 
-def files(root: Path) -> Iterator[Path]:
-    """Text files under root, skipping dependency and build folders, binaries and very large files."""
+def files(root: Path, binary: bool = False) -> Iterator[Path]:
+    """Files under root, skipping dependency and build folders, very large files and (unless asked) binaries."""
     for path in sorted(root.rglob("*")):
         if any(part in SKIP_DIRS for part in path.relative_to(root).parts) or not path.is_file():
             continue
         if path.stat().st_size > MAX_BYTES:
             continue
-        with path.open("rb") as f:
-            if b"\0" in f.read(8192):
-                continue
+        if not binary:
+            with path.open("rb") as f:
+                if b"\0" in f.read(8192):
+                    continue
         yield path
 
 
