@@ -61,7 +61,7 @@ and token lifetimes are found by rules (3.2).
 
 ### 3.4 Dependencies: lockfile analysis
 
-Lockfiles of npm, Python (uv, Poetry, pip), Maven and NuGet are parsed and compared with a curated catalogue of crypto
+Lockfiles of npm (npm, pnpm, Yarn), Python (uv, Poetry, pip), Maven and Gradle, NuGet, Go and Rust are parsed and compared with a curated catalogue of crypto
 libraries: classical-only, post-quantum from a given version, or post-quantum libraries.
 
 ## 4. Classification
