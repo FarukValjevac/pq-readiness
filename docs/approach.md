@@ -59,10 +59,18 @@ fingerprints of private keys appear in any output. A private key in a repository
 Signing setups (Git commit signing, cosign, jarsigner, signtool, apksigner), SSH host-key and key-exchange settings
 and token lifetimes are found by rules (3.2).
 
-### 3.4 Dependencies: lockfile analysis
+### 3.4 Dependencies and runtimes
 
-Lockfiles of npm (npm, pnpm, Yarn), Python (uv, Poetry, pip), Maven and Gradle, NuGet, Go and Rust are parsed and compared with a curated catalogue of crypto
-libraries: classical-only, post-quantum from a given version, or post-quantum libraries.
+Lockfiles of npm (npm, pnpm, Yarn), Python (uv, Poetry, pip), Maven and Gradle, NuGet, Go and Rust are parsed and
+compared with a curated catalogue of crypto libraries: classical-only, post-quantum from a given version, or
+post-quantum libraries. Every entry names its source (release notes, changelog, tags or the published artifact) and
+the catalogue carries the date it was reviewed; a library that needs action comes with the version to upgrade to or
+the replacement.
+
+Runtime versions the project pins or allows (Go, Node.js, Java, .NET, OpenSSL) are compared with the first release
+whose standard library has ML-KEM and ML-DSA. Each threshold was checked in the runtime's own repository: the ML-KEM
+source files exist at the release tag and not at the one before (Go 1.24, Java 24, .NET 10), or the release notes
+announce them (OpenSSL 3.5.0, Node.js 24.7.0).
 
 ## 4. Classification
 

@@ -13,13 +13,17 @@ from collections.abc import Callable
 
 from .keys import LEAK_FIX, KeyItem
 from .libraries import Library
+from .runtimes import Runtime
 from .scanner import Finding
 
 Model = Callable[[str], str]
 
 
 def inventory(
-    findings: list[Finding], libraries: list[Library], keys: list[KeyItem] | None = None
+    findings: list[Finding],
+    libraries: list[Library],
+    keys: list[KeyItem] | None = None,
+    runtimes: list[Runtime] | None = None,
 ) -> list[dict[str, str]]:
     """Numbered items (F1, F2, …) in urgency order: no snippets, only metadata."""
     items = [
@@ -40,10 +44,22 @@ def inventory(
             "severity": "medium",
             "what": f"{lib.name} {lib.version}: {lib.status}",
             "where": lib.file,
-            "fix": lib.note,
+            "fix": f"{lib.action} ({lib.note})",
         }
         for lib in libraries
         if lib.needs_action
+    ]
+    items += [
+        {
+            "id": "",
+            "category": "runtime",
+            "severity": "medium",
+            "what": f"{r.label} {r.version}: no ML-KEM / ML-DSA",
+            "where": r.file,
+            "fix": r.action,
+        }
+        for r in runtimes or []
+        if r.needs_action
     ]
     items += [
         {
