@@ -60,6 +60,23 @@ class KeyItem:
     def severity(self) -> str:
         return "high" if self.leak else "low"
 
+    @property
+    def key(self) -> str:
+        return f"{self.algorithm} {self.detail}".strip()
+
+    @property
+    def label(self) -> str:
+        """One line for reports: kind, key, subject and expiry; never key material."""
+        parts = [self.kind, self.key]
+        if self.subject:
+            parts.append(self.subject)
+        if self.expires:
+            parts.append(f"expires {self.expires.isoformat()}")
+        return "  ".join(parts)
+
+
+LEAK_FIX = "A private key in a repository is a leak: remove it from the code and the history, then rotate it."
+
 
 def _from_object(path: str, kind: str, key: object) -> KeyItem:
     algorithm, detail = describe_key(key)

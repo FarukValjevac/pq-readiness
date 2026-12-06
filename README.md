@@ -90,7 +90,10 @@ pq-readiness repo ~/code/my-app
 
 The result is printed and saved as `reports/my-app-report.md`: findings grouped by urgency (key exchange, long-lived
 keys, certificates, signatures, protocol settings), each with its fix, plus the crypto libraries from the lockfiles
-(`package-lock.json`, `uv.lock`, `poetry.lock`, `requirements*.txt`, `pom.xml`, `packages.lock.json`).
+(`package-lock.json`, `uv.lock`, `poetry.lock`, `requirements*.txt`, `pom.xml`, `packages.lock.json`) and an
+inventory of the keys and certificates stored in the repository (PEM, DER, OpenSSH, JWK): kind, algorithm, size or
+curve, expiry and the deadlines that apply. Only the type of a key is reported, never its content; a private key is
+reported as a leak to remove and rotate.
 
 ```
 1. Key exchange: recorded traffic can be decrypted later
@@ -170,7 +173,7 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 | Code | `domain` | `repo` |
 | --- | --- | --- |
 | 0 | all domains ready | nothing needs action (or nothing new compared with the baseline) |
-| 1 | a domain needs action, is partly ready or not ready | findings or libraries need action |
+| 1 | a domain needs action, is partly ready or not ready | findings, libraries or a private key in the repository need action |
 | 2 | wrong usage | wrong usage |
 | 3 | a domain could not be checked | |
 

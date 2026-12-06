@@ -9,20 +9,27 @@ import hashlib
 import json
 from pathlib import Path
 
+from .keys import KeyItem
 from .libraries import Library
 from .scanner import Finding
 
 
-def fingerprint(item: Finding | Library) -> str:
+def fingerprint(item: Finding | Library | KeyItem) -> str:
     if isinstance(item, Finding):
         key = f"code|{item.rule.id}|{item.path}|{' '.join(item.snippet.split())}"
+    elif isinstance(item, KeyItem):  # metadata only, never key material
+        key = f"key|{item.path}|{item.kind}|{item.key}|{item.subject}"
     else:
         key = f"lib|{item.ecosystem}|{item.name}|{item.status}"
     return hashlib.sha256(key.encode()).hexdigest()[:16]
 
 
-def write(path: Path, findings: list[Finding], libraries: list[Library]) -> None:
-    prints = sorted({fingerprint(f) for f in findings} | {fingerprint(lib) for lib in libraries if lib.needs_action})
+def write(path: Path, findings: list[Finding], libraries: list[Library], keys: list[KeyItem] | None = None) -> None:
+    prints = sorted(
+        {fingerprint(f) for f in findings}
+        | {fingerprint(lib) for lib in libraries if lib.needs_action}
+        | {fingerprint(k) for k in keys or [] if k.leak}
+    )
     path.write_text(json.dumps({"version": 1, "fingerprints": prints}, indent=2) + "\n")
 
 

@@ -11,13 +11,16 @@ import os
 import urllib.request
 from collections.abc import Callable
 
+from .keys import LEAK_FIX, KeyItem
 from .libraries import Library
 from .scanner import Finding
 
 Model = Callable[[str], str]
 
 
-def inventory(findings: list[Finding], libraries: list[Library]) -> list[dict[str, str]]:
+def inventory(
+    findings: list[Finding], libraries: list[Library], keys: list[KeyItem] | None = None
+) -> list[dict[str, str]]:
     """Numbered items (F1, F2, …) in urgency order: no snippets, only metadata."""
     items = [
         {
@@ -41,6 +44,18 @@ def inventory(findings: list[Finding], libraries: list[Library]) -> list[dict[st
         }
         for lib in libraries
         if lib.needs_action
+    ]
+    items += [
+        {
+            "id": "",
+            "category": "key",
+            "severity": "high",
+            "what": f"{k.label} in the repository",
+            "where": k.path,
+            "fix": LEAK_FIX,
+        }
+        for k in keys or []
+        if k.leak
     ]
     for number, item in enumerate(items, 1):
         item["id"] = f"F{number}"

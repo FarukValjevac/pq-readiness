@@ -50,7 +50,16 @@ algorithm, an urgency category, a severity and a concrete fix. Dependency, build
 Every rule has at least one matching and one non-matching test case, and a fixture application must produce exactly
 the expected findings.
 
-### 3.3 Dependencies: lockfile analysis
+### 3.3 Keys and certificates stored in the code
+
+Files are read for PEM blocks, DER-encoded keys and certificates, OpenSSH public and private keys and JWK / JWKS
+documents. Each key is described by kind (private key, public key, certificate), algorithm, size or curve and, for
+certificates, expiry, and matched against the published deadlines. Only this metadata is kept: no key bytes and no
+fingerprints of private keys appear in any output. A private key in a repository is a leak and fails the check.
+Signing setups (Git commit signing, cosign, jarsigner, signtool, apksigner), SSH host-key and key-exchange settings
+and token lifetimes are found by rules (3.2).
+
+### 3.4 Dependencies: lockfile analysis
 
 Lockfiles of npm, Python (uv, Poetry, pip), Maven and NuGet are parsed and compared with a curated catalogue of crypto
 libraries: classical-only, post-quantum from a given version, or post-quantum libraries.
@@ -78,7 +87,8 @@ Code findings are ranked by the same logic: **key exchange** (exposed today) →
 
 ## 5. Validation
 
-- 85 automated tests without network access: group classification, both TLS parsers, certificate analysis on
+- 145 automated tests without network access: key and certificate files in PEM, DER, OpenSSH and JWK form,
+  group classification, both TLS parsers, certificate analysis on
   generated RSA 2048, P-256, P-384 and Ed25519 certificates, every rule, lockfile fixtures, baseline fingerprints,
   grounding of migration plans.
 - Live tests (`PQ_NETWORK_TESTS=1`) against public hosts.
@@ -112,6 +122,8 @@ open-source JWT libraries, by contrast, show 60 and 96 occurrences of classical 
   or edge. Repeat measurements from other locations for strong claims.
 - **Client influence.** The result shows what the server chooses when post-quantum groups are offered; it does not
   prove every client gets them.
+- **Stored keys only.** The key inventory sees keys and certificates that are in the repository; keys held in a
+  KMS, an HSM, a secret store or CI variables are only visible through the rules that name their use.
 - **Pattern matching.** Static rules can miss indirect use (configuration loaded at runtime, cryptography inside
   dependencies) and can match comments or tests. The baseline mechanism exists to accept known, harmless matches.
 - **Catalogue currency.** Library support for ML-KEM / ML-DSA changes quickly; the catalogue reflects December 2026.
