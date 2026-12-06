@@ -21,6 +21,7 @@ from .libraries import find_libraries
 from .output import ENV_FOLDER, target
 from .report import Assessment, Verdict, assess, failed, render_markdown, render_repo_markdown, render_terminal, worst
 from .rules import load_rules
+from .runtimes import find_runtimes
 from .sarif import build_sarif
 from .scanner import URGENCY_LABEL, rank, scan
 from .tls import ProbeError, probe
@@ -135,6 +136,16 @@ def check_repo(args: argparse.Namespace) -> int:
         print("\nCrypto libraries:")
     for lib in libraries:
         print(f"  {lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}  ({lib.file}) {lib.note}")
+        if lib.needs_action:
+            print(f"         action: {lib.action}  source: {lib.source}")
+    runtimes = find_runtimes(path)
+    if runtimes:
+        print("\nRuntimes:")
+    for r in runtimes:
+        print(f"  {r.label} {r.version}  {r.status}  ({r.file})")
+        if r.needs_action:
+            print(f"    action: {r.action}  source: {r.source}")
+    old = [r for r in runtimes if r.needs_action]
     keys = find_keys(path)
     if keys:
         print("\nKeys and certificates in the repository:")
@@ -149,17 +160,19 @@ def check_repo(args: argparse.Namespace) -> int:
     name = path.resolve().name or "repo"
     write(
         target(args.out, args.markdown, f"{name}-report.md"),
-        render_repo_markdown(name, findings, libraries, keys=keys),
+        render_repo_markdown(name, findings, libraries, keys=keys, runtimes=runtimes),
         "Report",
     )
     if args.cbom is not None:
         write_json(target(args.out, args.cbom, f"{name}.cbom.json"), build_cbom(findings, libraries, keys=keys), "CBOM")
     if args.sarif is not None:
-        write_json(target(args.out, args.sarif, f"{name}.sarif"), build_sarif(findings, libraries, keys), "SARIF")
+        write_json(
+            target(args.out, args.sarif, f"{name}.sarif"), build_sarif(findings, libraries, keys, runtimes), "SARIF"
+        )
     if args.plan is not None:
         plan_file = target(args.out, args.plan, f"{name}-plan.md")
         try:
-            items = plan.inventory(findings, libraries, keys)
+            items = plan.inventory(findings, libraries, keys, runtimes)
             text, grounded = plan.with_grounding_note(plan.generate(items, plan.openai_compatible()), items)
             plan_file.write_text(text)
             note = "" if grounded else " (with a coverage note: the model missed or invented items)"
@@ -169,28 +182,34 @@ def check_repo(args: argparse.Namespace) -> int:
                 f"Migration plan failed: {error}. Is the model endpoint running? See PQ_LLM_BASE_URL.", file=sys.stderr
             )
     if write_baseline:
-        baseline.write(write_baseline, findings, libraries, keys)
-        print(f"Baseline with {len(findings) + len(action) + len(leaks)} item(s) written to {write_baseline}")
+        baseline.write(write_baseline, findings, libraries, keys, runtimes)
+        count = len(findings) + len(action) + len(leaks) + len(old)
+        print(f"Baseline with {count} item(s) written to {write_baseline}")
         return 0
     if known:
         accepted = baseline.read(known)
         new = [f for f in findings if baseline.fingerprint(f) not in accepted]
         new_libs = [lib for lib in action if baseline.fingerprint(lib) not in accepted]
         new_keys = [k for k in leaks if baseline.fingerprint(k) not in accepted]
+        new_runtimes = [r for r in old if baseline.fingerprint(r) not in accepted]
         for f in new:
             print(f"NEW  {f.path}:{f.line}  {f.rule.title}")
         for lib in new_libs:
             print(f"NEW  {lib.file}  {lib.name} {lib.version} ({lib.status})")
         for k in new_keys:
             print(f"NEW  {k.path}  {k.label}")
-        print(f"{len(new) + len(new_libs) + len(new_keys)} new item(s) compared with the baseline")
-        return 1 if new or new_libs or new_keys else 0
+        for r in new_runtimes:
+            print(f"NEW  {r.file}  {r.label} {r.version} (upgrade to {r.target})")
+        total = len(new) + len(new_libs) + len(new_keys) + len(new_runtimes)
+        print(f"{total} new item(s) compared with the baseline")
+        return 1 if total else 0
     keys_note = f", {len(keys)} key(s) and certificate(s) stored ({len(leaks)} private)" if keys else ""
+    runtimes_note = f", {len(old)} of {len(runtimes)} runtime(s) need an upgrade" if runtimes else ""
     print(
         f"{len(findings)} finding(s) in code{keys_note}, "
-        f"{len(action)} of {len(libraries)} crypto librar(ies) need action"
+        f"{len(action)} of {len(libraries)} crypto librar(ies) need action{runtimes_note}"
     )
-    return 1 if findings or action or leaks else 0
+    return 1 if findings or action or leaks or old else 0
 
 
 if __name__ == "__main__":

@@ -38,6 +38,10 @@ class Runtime:
     def label(self) -> str:
         return str(table()[self.name]["label"])
 
+    @property
+    def action(self) -> str:
+        return f"Upgrade {self.label} to {self.target} or newer: {self.note}." if self.needs_action else ""
+
 
 def table() -> dict[str, dict[str, Any]]:
     data = yaml.safe_load(resources.files("pq_readiness").joinpath("runtimes.yaml").read_text())

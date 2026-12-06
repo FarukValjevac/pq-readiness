@@ -7,6 +7,7 @@ from typing import Any
 from . import __version__
 from .keys import LEAK_FIX, KeyItem
 from .libraries import Library
+from .runtimes import Runtime
 from .scanner import Finding
 
 _LEVEL = {"high": "error", "medium": "warning", "low": "note"}
@@ -23,7 +24,10 @@ def _result(rule_id: str, level: str, message: str, uri: str, line: int) -> dict
 
 
 def build_sarif(
-    findings: list[Finding], libraries: list[Library] | None = None, keys: list[KeyItem] | None = None
+    findings: list[Finding],
+    libraries: list[Library] | None = None,
+    keys: list[KeyItem] | None = None,
+    runtimes: list[Runtime] | None = None,
 ) -> dict[str, Any]:
     rules: dict[str, dict[str, Any]] = {}
     results = []
@@ -55,11 +59,29 @@ def build_sarif(
                 if lib.status == "classical-only"
                 else "Crypto library to upgrade",
                 "shortDescription": {"text": f"Crypto library: {lib.status}"},
-                "help": {"text": "Check the library's post-quantum roadmap or move to a library with ML-KEM / ML-DSA."},
+                "help": {"text": "Upgrade to the version named in the result or move to the replacement it names."},
                 "properties": {"tags": ["security", "post-quantum", "dependency"], "security-severity": "5.0"},
             },
         )
-        results.append(_result(rule_id, "warning", f"{lib.name} {lib.version}: {lib.note}", lib.file, 1))
+        message = f"{lib.name} {lib.version}: {lib.note}. {lib.action} Source: {lib.source}"
+        results.append(_result(rule_id, "warning", message, lib.file, 1))
+    for runtime in runtimes or []:
+        if not runtime.needs_action:
+            continue
+        rules.setdefault(
+            "runtime-upgrade",
+            {
+                "id": "runtime-upgrade",
+                "name": "Runtime without ML-KEM / ML-DSA",
+                "shortDescription": {"text": "Runtime version without post-quantum algorithms"},
+                "help": {
+                    "text": "Upgrade the runtime to the first version with ML-KEM and ML-DSA in its standard library."
+                },
+                "properties": {"tags": ["security", "post-quantum", "runtime"], "security-severity": "5.0"},
+            },
+        )
+        message = f"{runtime.label} {runtime.version}. {runtime.action} Source: {runtime.source}"
+        results.append(_result("runtime-upgrade", "warning", message, runtime.file, 1))
     for key in keys or []:
         if not key.leak:
             continue

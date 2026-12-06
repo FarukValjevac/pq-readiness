@@ -26,6 +26,12 @@ class Library:
     status: str  # classical-only | upgrade | pq-capable | pq-library
     note: str
     source: str = ""
+    advice: str = ""
+
+    @property
+    def action(self) -> str:
+        """What to do about it: the upgrade target or the replacement, empty when nothing needs to change."""
+        return self.advice if self.needs_action else ""
 
     @property
     def needs_action(self) -> bool:
@@ -33,6 +39,7 @@ class Library:
 
 
 STATUSES = ("classical-only", "pq-since", "pq-library")
+GENERIC = "Check the library's post-quantum roadmap or move to a library with ML-KEM / ML-DSA."
 
 
 class CatalogueError(ValueError):
@@ -183,6 +190,11 @@ def find_libraries(root: Path) -> list[Library]:
                 status = "pq-capable" if _version_tuple(version) >= _version_tuple(info["version"]) else "upgrade"
             note = info["note"] + (f" (upgrade to {info['version']}+)" if status == "upgrade" else "")
             rel = path.relative_to(root).as_posix()
-            library = Library(ecosystem, name, version, rel, status, note, info["source"])
+            if status == "upgrade":
+                advice = f"Upgrade to {info['version']} or newer."
+            else:
+                text = info.get("advice", "").rstrip(".")
+                advice = f"{text[:1].upper()}{text[1:]}." if text else GENERIC
+            library = Library(ecosystem, name, version, rel, status, note, info["source"], advice)
             found.setdefault((ecosystem, name, version), library)
     return sorted(found.values(), key=lambda lib: (lib.ecosystem, lib.name))

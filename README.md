@@ -96,6 +96,11 @@ inventory of the keys and certificates stored in the repository (PEM, DER, OpenS
 curve, expiry and the deadlines that apply. Only the type of a key is reported, never its content; a private key is
 reported as a leak to remove and rotate.
 
+Libraries and runtimes come with what to do: the version that adds ML-KEM / ML-DSA or the replacement, and the source
+it was checked against. Runtimes are read from `go.mod`, `.nvmrc`, `engines.node`, Maven and Gradle settings,
+`.csproj`, `global.json`, `.tool-versions` and Dockerfile `FROM` lines, and compared with the first version that has
+ML-KEM / ML-DSA (Go 1.24, Node.js 24.7.0, Java 24, .NET 10, OpenSSL 3.5).
+
 ```
 1. Key exchange: recorded traffic can be decrypted later
   nginx.conf:3  [high] TLS key-exchange groups without ML-KEM (ECDH)
@@ -137,6 +142,18 @@ name is replaced. `--out DIR` and absolute file names still go exactly where you
 
 Add your own code rules with `--rules my-rules.yaml` (format in `src/pq_readiness/rules.py`).
 
+### Add a library or runtime
+
+The catalogue is data, so adding to it needs no code change:
+
+- **Library:** an entry in [`src/pq_readiness/libraries.yaml`](src/pq_readiness/libraries.yaml) under its ecosystem
+  with `status` (`classical-only`, `pq-since` with the `version`, or `pq-library`), a `note`, a `source` (release notes
+  or changelog) and, for classical-only libraries, `advice`. Update `reviewed` when you check entries.
+- **Runtime:** the first version with ML-KEM / ML-DSA in
+  [`src/pq_readiness/runtimes.yaml`](src/pq_readiness/runtimes.yaml), with a note and a source.
+
+Check every status against the project's own release notes; the loader rejects entries without a source.
+
 ### 5. Only fail on new findings (baseline)
 
 ```sh
@@ -174,7 +191,7 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 | Code | `domain` | `repo` |
 | --- | --- | --- |
 | 0 | all domains ready | nothing needs action (or nothing new compared with the baseline) |
-| 1 | a domain needs action, is partly ready or not ready | findings, libraries or a private key in the repository need action |
+| 1 | a domain needs action, is partly ready or not ready | findings, libraries, runtimes or a private key in the repository need action |
 | 2 | wrong usage | wrong usage |
 | 3 | a domain could not be checked | |
 
@@ -182,7 +199,10 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 
 - The domain check is one handshake from one place; a server behind several load balancers can answer differently.
 - The code scan is pattern-based: fast and transparent, but it can miss indirect uses and flag comments.
-- The library catalogue is curated by hand (reviewed December 2026); check release notes before relying on it.
+- The library catalogue and the runtime table are curated by hand (reviewed 6 December 2026, each entry with its
+  source); check release notes before relying on them.
+- A runtime version is what the project pins or allows (a range counts by its lower bound), not what runs in
+  production.
 - No network access except to the domains you check and, with `--plan`, the model endpoint you configure.
 
 ## Development
