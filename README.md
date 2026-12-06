@@ -96,6 +96,11 @@ inventory of the keys and certificates stored in the repository (PEM, DER, OpenS
 curve, expiry and the deadlines that apply. Only the type of a key is reported, never its content; a private key is
 reported as a leak to remove and rotate.
 
+A **crypto agility** section shows how hard a swap would be, from the findings only and without a combined score:
+the share of hard-coded uses (algorithm named in the code) versus configurable ones (read from configuration or set
+in a configuration file), how many files and algorithms a swap touches, and whether TLS and SSH settings offer a
+hybrid post-quantum exchange first with a classical fallback.
+
 Libraries and runtimes come with what to do: the version that adds ML-KEM / ML-DSA or the replacement, and the source
 it was checked against. Runtimes are read from `go.mod`, `.nvmrc`, `engines.node`, Maven and Gradle settings,
 `.csproj`, `global.json`, `.tool-versions` and Dockerfile `FROM` lines, and compared with the first version that has
@@ -199,6 +204,8 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 
 - The domain check is one handshake from one place; a server behind several load balancers can answer differently.
 - The code scan is pattern-based: fast and transparent, but it can miss indirect uses and flag comments.
+- Hard-coded or configurable is decided from the single line of a finding; a value read from configuration a few
+  lines earlier shows as "source unknown".
 - The library catalogue and the runtime table are curated by hand (reviewed 6 December 2026, each entry with its
   source); check release notes before relying on them.
 - A runtime version is what the project pins or allows (a range counts by its lower bound), not what runs in

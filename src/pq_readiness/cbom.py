@@ -6,7 +6,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
-from . import __version__
+from . import __version__, agility
 from .keys import CERTIFICATE, KeyItem
 from .libraries import Library
 from .report import Assessment
@@ -144,14 +144,19 @@ def build_cbom(
     components += [_key(i, k) for i, k in enumerate(keys or [])]
     for a in assessments or []:
         components += _domain(a)
+    metadata: dict[str, Any] = {
+        "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
+        "tools": {"components": [{"type": "application", "name": "pq-readiness", "version": __version__}]},
+    }
+    if findings:
+        metadata["properties"] = [
+            {"name": f"pq-readiness:agility:{i.key}", "value": i.value} for i in agility.indicators(findings)
+        ]
     return {
         "bomFormat": "CycloneDX",
         "specVersion": "1.6",
         "serialNumber": f"urn:uuid:{uuid.uuid4()}",
         "version": 1,
-        "metadata": {
-            "timestamp": datetime.now(UTC).isoformat(timespec="seconds"),
-            "tools": {"components": [{"type": "application", "name": "pq-readiness", "version": __version__}]},
-        },
+        "metadata": metadata,
         "components": components,
     }

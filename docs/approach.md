@@ -72,6 +72,15 @@ whose standard library has ML-KEM and ML-DSA. Each threshold was checked in the 
 source files exist at the release tag and not at the one before (Go 1.24, Java 24, .NET 10), or the release notes
 announce them (OpenSSL 3.5.0, Node.js 24.7.0).
 
+### 3.5 Crypto agility
+
+Each code finding is classified from its own line: **hard-coded** when the algorithm is named in a literal or in the
+API that is called, **configurable** when it is read from configuration (environment, settings, injected values) or the
+finding is itself a configuration setting, and **unknown** otherwise. Key-exchange lists in TLS and SSH settings are
+checked for a hybrid group offered first and a classical fallback. The report shows three indicators with their
+meaning and next step (share of hard-coded uses, spread across files and algorithms, key-exchange settings) and
+deliberately no combined score, so every number can be traced back to findings.
+
 ## 4. Classification
 
 | Verdict | Rule | Rationale |
@@ -95,7 +104,8 @@ Code findings are ranked by the same logic: **key exchange** (exposed today) →
 
 ## 5. Validation
 
-- 145 automated tests without network access: key and certificate files in PEM, DER, OpenSSH and JWK form,
+- 229 automated tests without network access: key and certificate files in PEM, DER, OpenSSH and JWK form,
+  runtime detection, agility classification,
   group classification, both TLS parsers, certificate analysis on
   generated RSA 2048, P-256, P-384 and Ed25519 certificates, every rule, lockfile fixtures, baseline fingerprints,
   grounding of migration plans.
@@ -132,6 +142,8 @@ open-source JWT libraries, by contrast, show 60 and 96 occurrences of classical 
   prove every client gets them.
 - **Stored keys only.** The key inventory sees keys and certificates that are in the repository; keys held in a
   KMS, an HSM, a secret store or CI variables are only visible through the rules that name their use.
+- **One line of context.** Agility is judged from the finding's line; configuration read a few lines earlier is
+  reported as unknown, never guessed.
 - **Pattern matching.** Static rules can miss indirect use (configuration loaded at runtime, cryptography inside
   dependencies) and can match comments or tests. The baseline mechanism exists to accept known, harmless matches.
 - **Catalogue currency.** Library support for ML-KEM / ML-DSA changes quickly; the catalogue reflects December 2026.

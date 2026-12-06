@@ -208,6 +208,17 @@ def render_repo_markdown(
                 lines.append(f"  Fix: {f.rule.fix}")
                 for d in upcoming_for_algorithm(f.rule.algorithm, now.date()):
                     lines.append(f"  Deadline: {d.date.isoformat()} ({d.status}), {d.title}.")
+    if findings:
+        lines += [
+            "",
+            "## Crypto agility",
+            "",
+            "How hard it would be to swap the algorithms above, from the findings only; no combined score.",
+            "",
+            "| Indicator | Value | What it means | Next step |",
+            "| --- | --- | --- | --- |",
+        ]
+        lines += [f"| {i.name} | {i.value} | {i.meaning} | {i.next_step} |" for i in agility.indicators(findings)]
     if libraries:
         lines += [
             "",
