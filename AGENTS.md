@@ -74,7 +74,8 @@ shows by when things must change and imports this repository's deadlines.
 - **No network except the checked domains** and, with `--plan`, the configured model endpoint. No telemetry.
 - `docs/material/` is ignored by Git on purpose; do not add it.
 - The README's Action example points to the latest release tag; change it only when releasing. Pushing a `v*`
-  tag publishes to PyPI (`release.yml`); only the maintainer pushes tags.
+  tag publishes to PyPI (`release.yml`). Never create or push a tag or a GitHub release: ask the maintainer to
+  push it and wait (D21).
 
 ## Definition of done
 
