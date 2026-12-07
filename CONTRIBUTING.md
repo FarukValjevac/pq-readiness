@@ -133,9 +133,15 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
 
 ## Releases
 
-The maintainer bumps `version` in `pyproject.toml`, adds the release to `CHANGELOG.md`, merges, then tags and
-publishes it: `git tag -a v1.2.0 -m v1.2.0 && git push origin v1.2.0`, then
-`gh release create v1.2.0 --generate-notes`. The README's install and Action examples point to the latest tag.
+1. A pull request sets the new `version` in `pyproject.toml`, adds the release to `CHANGELOG.md` and moves the
+   README's Action example to the new tag.
+2. After the merge, the maintainer tags it: `git tag -a v1.4.0 -m v1.4.0 && git push origin v1.4.0`.
+3. The tag starts `.github/workflows/release.yml`. It refuses a tag that differs from `version`, runs the tests,
+   publishes to [PyPI](https://pypi.org/project/pq-readiness/) with trusted publishing (no token), then checks that
+   `uvx pq-readiness` installs the new version on Linux, macOS and Windows.
+4. The maintainer creates the GitHub release: `gh release create v1.4.0 --generate-notes`.
+
+PyPI never accepts the same version twice. A fix after a release is a new version, never a moved tag.
 
 ## AI-assisted contributions
 
