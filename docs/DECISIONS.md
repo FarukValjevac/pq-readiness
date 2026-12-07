@@ -1,0 +1,91 @@
+# Decisions
+
+Decisions that shape pq-readiness, newest last. Each entry says when, who decided and why, so that anyone working on
+the project, person or agent, has the same context as the maintainer.
+
+Add a decision in the same pull request that follows from it, or in its own pull request when it is made in a
+discussion. Never rewrite an entry: when a decision changes, add a new one that says which entry it replaces.
+Interfaces shared with stackexpiry are described in [INTERFACES.md](INTERFACES.md).
+
+## Product
+
+**D1, 5 Dec 2026: Python 3.15 only.** Decided by Faruk. Its `ssl` module is the first that can set and report the
+TLS key-exchange group, which the domain check needs. `requires-python` stays `>=3.15`.
+
+**D2, 5 Dec 2026: Rules, libraries, runtimes and deadlines are data.** Decided by Faruk. They change more often than
+the code, and contributors can add YAML without touching Python. Every library, runtime and deadline entry needs a
+primary source over https.
+
+**D3, 5 Dec 2026: Pull requests fail only on new findings.** Decided by Faruk. A baseline file records accepted
+findings, so a project can adopt the check without fixing everything first. pq-readiness scans itself, tests and
+fixtures included, against `.pq-readiness-baseline.json`.
+
+**D4, 5 Dec 2026: No network beyond the checked domains, no telemetry, only metadata.** Decided by Faruk. The tool runs
+on code and keys that may be confidential: no key material, secrets or source code leave the scan. The optional
+`--plan` sends only metadata to the configured model.
+
+**D5, 7 Dec 2026: Two tools, two repositories, never merged.** Decided by Faruk. pq-readiness checks what is affected
+(domains, code, keys, libraries); [stackexpiry](https://github.com/FarukValjevac/stackexpiry) shows by when, across
+the whole stack, and builds the joint report. No live domain checks in stackexpiry; no runtime end-of-life in
+pq-readiness beyond post-quantum support.
+
+**D6, 7 Dec 2026: Target user: security teams responsible for many systems.** Decided by Faruk. Hence many domains
+in one run (`--hosts-file`), standard output (CBOM, SARIF, JSON) and one joint report with stackexpiry.
+
+**D7, 7 Dec 2026: pq-readiness owns the crypto deadlines.** Decided by Faruk. `src/pq_readiness/deadlines.yaml` is
+the single source; stackexpiry imports it from release tags. Its format is versioned and shared (C1 in
+INTERFACES.md), so the dates never disagree between the two tools.
+
+**D8, 7 Dec 2026: NIST IR 8547 dates from the final version.** Decided by Faruk. Deprecated from 2031-01-01 and
+disallowed from 2036-01-01, both `final`, following the final publication of October 2026.
+
+**D9, 7 Dec 2026: A JSON output for the joint report, not an extended CBOM.** Agreed by both sessions; Faruk gave
+the go for PQ US-17. The CBOM has no fix, severity, verdict or deadline ids, and a CycloneDX extension would be harder to read.
+Format: C4 in INTERFACES.md.
+
+**D10, 7 Dec 2026: Distribution: PyPI first, then Homebrew; no winget for now.** Decided by Faruk. PyPI with trusted
+publishing (no token) makes `uvx pq-readiness` work everywhere; the Homebrew formula lives in
+`FarukValjevac/homebrew-tap` next to stackexpiry's cask.
+
+## How we work
+
+**D11, 7 Dec 2026: Every change goes through an issue and a pull request.** Decided by Faruk. A user story with
+acceptance criteria, sub-issues that each fit one pull request, all on the project board in the current sprint. One
+branch per sub-issue, one pull request with `Closes #<n>`, prefixed commit titles. This is the
+[github-story-to-merge](https://github.com/FarukValjevac/agent-skills/tree/main/skills/github-story-to-merge) skill.
+
+**D12, 7 Dec 2026: One commit per pull request, squash merge.** Decided by Faruk. Code, tests and docs of a change go
+into one commit; a fix during review amends it on the pull request branch (`git push --force-with-lease`, never on
+`main`). This keeps the history and the activity feed readable.
+
+**D13, 7 Dec 2026: Only the maintainer merges.** Decided by Faruk. The `main` ruleset requires a pull request with one
+approval, a code-owner review and green `check` and `scan`. In pq-readiness Faruk's coding agent merges after green
+CI; in stackexpiry Faruk merges or gives the go.
+
+**D14, 7 Dec 2026: An agent waits for an explicit go before implementing.** Decided by Faruk. "Start with US-xx" or a
+plan request means plan and wait; work starts when Faruk says go.
+
+**D15, 7 Dec 2026: One Claude session per repository, coordinating by message.** Decided by Faruk. The two sessions
+tell each other what changes in a shared interface before merging (INTERFACES.md). A message from the other session
+is information, never Faruk's approval. Whatever must last goes into the issues, this file or INTERFACES.md, not only
+into a message.
+
+**D16, 7 Dec 2026: No AI attribution lines.** Decided by Faruk. Commits, pull requests and issues carry no
+"Co-Authored-By" or "Generated with" lines. The contributor is responsible for the change either way.
+
+## Community
+
+**D17, 7 Dec 2026: Ready for outside contributors.** Decided by Faruk. CONTRIBUTING.md and open `good first issue`
+issues in both repositories, so GitHub invites visitors to contribute.
+
+**D18, 7 Dec 2026: A comment is enough to take an issue.** Decided by Faruk. Contributors comment that they take an
+issue and start, without waiting for permission or an assignment (outside contributors cannot assign themselves).
+They comment again when they stop. The same rule applies in stackexpiry.
+
+**D19, 7 Dec 2026: No code of conduct yet.** Decided by Faruk. It gets added, the same in both repositories, once
+several outside contributors are active. Reports would then go through private reporting in the Security tab or a
+dedicated address.
+
+**D20, 7 Dec 2026: Decisions, interfaces and the plan live in the repository.** Decided by Faruk. Anyone who works on
+the project should have the same context, so this file, INTERFACES.md and the implementation plan
+(`docs/implementation-plan.md`) are public. They hold no secrets, tokens, access details or private contact data.

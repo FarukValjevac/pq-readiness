@@ -65,13 +65,14 @@ shows by when things must change and imports this repository's deadlines.
   paths to fixtures from `Path(__file__)`, never relative to the current directory.
 - **`deadlines.yaml` is read by stackexpiry** from release tags. Keep its path, field names and meaning, and never
   rename or reuse an `id`. New entries with the existing fields are fine; anything else is a breaking change for
-  stackexpiry and needs the maintainer's decision first.
+  stackexpiry and needs the maintainer's decision first
+  (`docs/INTERFACES.md`, C1).
 - **Reports go to `reports/`**, or to `--out`, or to `$PQ_READINESS_OUT/<date>/` if that variable is set in your
   shell (check before looking for a report). The folder ignores itself; never commit generated reports.
 - **Never put key material, secrets or source code into outputs** or into the `--plan` request. Only metadata
   (algorithm, size, file, line) leaves the scan.
 - **No network except the checked domains** and, with `--plan`, the configured model endpoint. No telemetry.
-- `docs/implementation-plan.md` and `docs/material/` are ignored by Git on purpose; do not add them.
+- `docs/material/` is ignored by Git on purpose; do not add it.
 - The README's install and Action examples point to the latest release tag; change them only when releasing.
 
 ## Definition of done
@@ -89,5 +90,7 @@ If one fails and you cannot fix it, say which and paste the error. Do not report
 ## More
 
 - How to contribute, add rules or catalogue entries, and how releases work: `CONTRIBUTING.md`
+- What comes next: `docs/implementation-plan.md`. Decisions made so far, with who and why: `docs/DECISIONS.md`. Add a new decision there in the same pull request.
+- What stackexpiry reads from this repository, and how to change it: `docs/INTERFACES.md`
 - Method and limits: `docs/approach.md`
 - Security reports: `SECURITY.md`
