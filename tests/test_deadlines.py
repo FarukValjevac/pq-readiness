@@ -1,6 +1,10 @@
+import json
 from datetime import UTC, date, datetime
+from importlib import resources
 
+import jsonschema
 import pytest
+import yaml
 
 from pq_readiness.certs import CertificateInfo
 from pq_readiness.deadlines import KINDS, load, parse, upcoming_for_algorithm, upcoming_for_certificates
@@ -68,3 +72,30 @@ def test_parse_accepts_unknown_fields_and_rejects_unknown_versions() -> None:
 def test_parse_needs_a_kind_and_last_verified(change: tuple[str, str]) -> None:
     with pytest.raises(ValueError, match="kind"):
         parse("schema_version: 1\ndeadlines:" + ENTRY.replace(*change))
+
+
+def schema_errors(text: str) -> list[str]:
+    """Validate a deadline file against the shipped JSON schema, with YAML dates in their YYYY-MM-DD form."""
+    schema = json.loads(resources.files("pq_readiness").joinpath("deadlines.schema.json").read_text())
+    data = json.loads(json.dumps(yaml.safe_load(text), default=str))
+    return [e.message for e in jsonschema.Draft202012Validator(schema).iter_errors(data)]
+
+
+def test_deadlines_yaml_matches_its_schema() -> None:
+    assert schema_errors(resources.files("pq_readiness").joinpath("deadlines.yaml").read_text()) == []
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        ("kind: distrust", "kind: sunset"),
+        ("source: https://", "source: http://"),
+        ("id: example", "id: Example_1"),
+        ("    fix: Do it.\n", ""),
+        ("    last_verified: 2026-12-07\n", ""),
+    ],
+)
+def test_schema_rejects_broken_entries(change: tuple[str, str]) -> None:
+    applies = "    applies_to: {algorithms: [RSA]}\n"
+    assert schema_errors("schema_version: 1\ndeadlines:" + ENTRY + applies) == []
+    assert schema_errors("schema_version: 1\ndeadlines:" + (ENTRY + applies).replace(*change))
