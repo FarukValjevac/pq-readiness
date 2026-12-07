@@ -49,7 +49,8 @@ def write_keys(folder: Path) -> None:
 def test_deadlines_apply_to_keys_but_not_ca_only_rules() -> None:
     ids = [d.id for d in upcoming_for_key("ECDSA", "P-256", date(2026, 12, 6))]
     assert ids == ["nist-ir-8547-deprecated", "nist-ir-8547-disallowed"]  # Chrome's rule is for CA keys only
-    assert [d.id for d in upcoming_for_key("ECDSA", "P-384", date(2026, 12, 6))] == ["nist-ir-8547-disallowed"]
+    # The final IR 8547 deprecates every key size, not only 112-bit keys as the draft did
+    assert [d.id for d in upcoming_for_key("ECDSA", "P-384", date(2026, 12, 6))] == ids
 
 
 def test_cbom_and_sarif_validate_with_keys(tmp_path: Path) -> None:
@@ -70,7 +71,7 @@ def test_markdown_lists_keys_with_deadlines(tmp_path: Path) -> None:
     write_keys(tmp_path)
     md = render_repo_markdown("app", [], [], datetime(2026, 12, 6, tzinfo=UTC), keys=find_keys(tmp_path))
     assert "| Keys and certificates in the repository | 2 (1 private) |" in md
-    assert "| `app.crt` (app.example) | certificate | RSA 2048 bits | 2027-03-01 | 2031-01-01, 2035-01-01 |" in md
+    assert "| `app.crt` (app.example) | certificate | RSA 2048 bits | 2027-03-01 | 2031-01-01, 2036-01-01 |" in md
     assert "| `server.key` | **private key: remove and rotate** | ECDSA P-256 |" in md
     assert "Nothing needs action" not in md
 

@@ -92,8 +92,9 @@ deliberately no combined score, so every number can be traced back to findings.
 A second, time-based axis sits on top of the verdict: **published deadlines** (`deadlines.yaml`). A domain that is
 ready today but whose chain is affected by a deadline within the horizon (default 365 days) becomes **ready, action
 needed by DATE**. This separates today's exposure from changes that are already scheduled: on 15 March 2027 Chrome
-stops trusting CA keys on ECDSA P-256, and NIST IR 8547 (draft) deprecates 112-bit RSA/ECC from 2031 and disallows
-quantum-vulnerable algorithms from 2035.
+stops trusting CA keys on ECDSA P-256, and NIST IR 8547 (final, October 2026) deprecates
+quantum-vulnerable public-key algorithms of every key size after 2030 and disallows them after 2035 (dates in the
+file: 2031-01-01 and 2036-01-01).
 
 Certificates do not change the verdict. A forged certificate only helps an attacker in real time, after a quantum
 computer exists, and browsers don't accept post-quantum certificates yet, so every public chain is classical today.
