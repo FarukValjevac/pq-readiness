@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -53,3 +54,24 @@ def test_horizon_option_is_passed_on(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(cli, "assess", spy)
     cli.main(["domain", "pq.example", "--horizon", "30"])
     assert seen == [30]
+
+
+def test_hosts_file_with_fifty_domains_gives_one_report_and_one_json(tmp_path: Path) -> None:
+    hosts = tmp_path / "hosts.txt"
+    names = [f"site{n}.example" for n in range(50)]
+    hosts.write_text("# production\n\n" + "\n".join(names) + "\nsite0.example  # duplicate\npq.example\n")
+    out = tmp_path / "out"
+    assert cli.main(["domain", "pq.example", "--hosts-file", str(hosts), "--out", str(out), "--json"]) == 1
+    report_md = (out / "domains-report.md").read_text()
+    assert all(f"{name}:443" in report_md for name in names)
+    items = json.loads((out / "domains.json").read_text())["items"]
+    systems = list(dict.fromkeys(i["system"] for i in items))
+    assert systems == ["pq.example:443"] + [f"{name}:443" for name in names]  # file order, duplicates once
+
+
+def test_missing_hosts_file_or_no_hosts_is_a_usage_error(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["domain", "--hosts-file", str(tmp_path / "missing.txt")]) == 2
+    assert "cannot read" in capsys.readouterr().err
+    (tmp_path / "empty.txt").write_text("# nothing yet\n")
+    assert cli.main(["domain", "--hosts-file", str(tmp_path / "empty.txt")]) == 2
+    assert cli.main(["domain"]) == 2

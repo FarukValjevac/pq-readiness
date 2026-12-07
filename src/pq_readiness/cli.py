@@ -10,6 +10,7 @@ import argparse
 import json
 import sys
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
@@ -44,7 +45,13 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
     domain = commands.add_parser("domain", help="check the TLS key exchange and certificates of one or more domains")
-    domain.add_argument("hosts", nargs="+", metavar="HOST", help="domain name, optionally with :port")
+    domain.add_argument("hosts", nargs="*", metavar="HOST", help="domain name, optionally with :port")
+    domain.add_argument(
+        "--hosts-file",
+        type=Path,
+        metavar="FILE",
+        help="also check the domains in FILE: one per line, blank lines and # comments ignored",
+    )
     _outputs(domain)
     domain.add_argument(
         "--horizon",
@@ -83,14 +90,26 @@ def _outputs(command: argparse.ArgumentParser) -> None:
     )
 
 
+PARALLEL_PROBES = 8
+
+
 def assess_domains(hosts: Sequence[str], horizon: int = 365) -> list[Assessment]:
-    assessments: list[Assessment] = []
-    for host in hosts:
+    """One assessment per host, in the given order; a few handshakes run at the same time."""
+
+    def one(host: str) -> Assessment:
         try:
-            assessments.append(assess(probe(host), horizon=horizon))
+            return assess(probe(host), horizon=horizon)
         except ProbeError as error:
-            assessments.append(failed(host, str(error)))
-    return assessments
+            return failed(host, str(error))
+
+    with ThreadPoolExecutor(max_workers=max(1, min(PARALLEL_PROBES, len(hosts)))) as pool:
+        return list(pool.map(one, hosts))
+
+
+def read_hosts(path: Path) -> list[str]:
+    """Hosts from a file: one per line, without blank lines and `#` comments."""
+    lines = (line.split("#", 1)[0].strip() for line in path.read_text().splitlines())
+    return [line for line in lines if line]
 
 
 def write(path: Path, text: str, label: str) -> None:
@@ -103,7 +122,18 @@ def write_json(path: Path, data: dict[str, object], label: str) -> None:
 
 
 def check_domains(args: argparse.Namespace) -> int:
-    assessments = assess_domains(args.hosts, args.horizon)
+    hosts = list(args.hosts)
+    if args.hosts_file:
+        try:
+            hosts += read_hosts(args.hosts_file)
+        except OSError as error:
+            print(f"cannot read {args.hosts_file}: {error.strerror}", file=sys.stderr)
+            return 2
+    hosts = list(dict.fromkeys(hosts))
+    if not hosts:
+        print("give at least one HOST or --hosts-file FILE", file=sys.stderr)
+        return 2
+    assessments = assess_domains(hosts, args.horizon)
     print(render_terminal(assessments), end="")
     write(target(args.out, args.markdown, "domains-report.md"), render_markdown(assessments), "Report")
     if args.cbom is not None:
