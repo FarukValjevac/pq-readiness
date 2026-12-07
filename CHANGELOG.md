@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.4.0 (2026-12-07)
+
+- On PyPI: run it with `uvx pq-readiness` or install it with `uv tool install pq-readiness` or
+  `pipx install pq-readiness`. Each release tag publishes to PyPI through trusted publishing.
+- `--json FILE` for `domain` and `repo`: one item per key exchange, certificate chain, finding, library, runtime and
+  key file, with the verdict, the fix and the ids of the deadlines that apply. The format is shared with
+  [stackexpiry](https://github.com/FarukValjevac/stackexpiry), whose `report` puts these results on its timeline
+  (see `docs/INTERFACES.md`).
+- `--hosts-file FILE` checks many domains in one run (one per line, `#` comments allowed), several at a time, with
+  one combined report. Duplicates are checked once.
+- `pq-readiness --version` reports the installed version (it was fixed at 1.1.0 in the v1.2.0 and v1.3.0 tags).
+- `docs/DECISIONS.md`, `docs/INTERFACES.md` and the implementation plan are in the repository; CONTRIBUTING explains
+  how to take an issue.
+
 ## 1.3.0 (2026-12-07)
 
 - The NIST deadlines follow the final NIST IR 8547 (October 2026): quantum-vulnerable public-key algorithms of every
