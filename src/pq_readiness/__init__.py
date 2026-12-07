@@ -1,3 +1,5 @@
 """pq-readiness: check domains and codebases for post-quantum readiness."""
 
-__version__ = "1.1.0"
+from importlib.metadata import version
+
+__version__ = version("pq-readiness")  # single source: `version` in pyproject.toml
