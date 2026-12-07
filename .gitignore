@@ -7,8 +7,6 @@ dist/
 .env
 .DS_Store
 
-# Internal planning, not published
-docs/implementation-plan.md
 # Case study and blog material (scans of other repositories), kept local
 docs/material/
 
