@@ -26,29 +26,41 @@ cryptography is used**, and most teams don't have one. pq-readiness builds it in
 
 The method, the classification and its limits are described in [docs/approach.md](docs/approach.md).
 
+## Status
+
+In active development. This README describes only what works today.
+
 ## How to use
 
 ### 1. Install
 
-Run it without installing, with [uv](https://docs.astral.sh/uv/):
+Install it the way you install other Python tools:
 
-```sh
-uvx pq-readiness --version
+| System | Command |
+| --- | --- |
+| macOS, Linux, Windows, with [uv](https://docs.astral.sh/uv/) | `uv tool install pq-readiness`, or run it without installing: `uvx pq-readiness` |
+| Any, with Python 3.15 and [pipx](https://pipx.pypa.io/) | `pipx install --python python3.15 pq-readiness` |
+| The newest unreleased version | `uv tool install git+https://github.com/FarukValjevac/pq-readiness` |
+
+Each release reaches [PyPI](https://pypi.org/project/pq-readiness/) right away. uv installs Python 3.15 by itself:
+it is the first Python whose `ssl` module can request and report TLS key-exchange groups.
+
+Update with `uv tool upgrade pq-readiness` or `pipx upgrade pq-readiness`. If your shell says `command not found`
+after installing with uv, run `uv tool update-shell` and open a new terminal.
+
+Basic commands:
+
+```bash
+pq-readiness domain example.com api.example.com   # is the TLS key exchange post-quantum, and what does the chain use?
+pq-readiness domain --hosts-file domains.txt      # many domains, one per line, one combined report
+pq-readiness repo                                 # scan the current folder: code, keys, libraries, runtimes
+pq-readiness repo ~/my-project --cbom --sarif     # also a CycloneDX CBOM and alerts for GitHub code scanning
+pq-readiness repo . --json                        # every result as JSON, for stackexpiry's joint report
+pq-readiness repo . --baseline baseline.json      # fail only on findings that are not in the baseline
+pq-readiness repo . --plan                        # also a migration plan from an LLM (optional)
+pq-readiness --help                               # all commands; pq-readiness repo --help for the flags
+pq-readiness --version                            # the installed version
 ```
-
-Or install the `pq-readiness` command once, so it works in every folder:
-
-```sh
-uv tool install pq-readiness
-pq-readiness --version
-```
-
-uv installs Python 3.15 automatically: it is the first Python whose `ssl` module can request and report TLS
-key-exchange groups. With [pipx](https://pipx.pypa.io/) you need Python 3.15 yourself:
-`pipx install --python python3.15 pq-readiness`.
-
-Update later with `uv tool upgrade pq-readiness` or `pipx upgrade pq-readiness`. The newest unreleased version:
-`uv tool install git+https://github.com/FarukValjevac/pq-readiness`.
 
 ### 2. Check a website or API
 
