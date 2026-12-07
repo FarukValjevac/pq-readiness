@@ -28,6 +28,9 @@ against `.pq-readiness-baseline.json` (`scan`). GitHub's CodeQL scans the code, 
 dependencies with known vulnerabilities. You do not have to run these yourself before pushing; if a check fails, its
 log says what to fix.
 
+Dependabot opens one grouped pull request a month for Python packages (`uv.lock`) and one for GitHub Actions; CI
+checks them like any other pull request.
+
 ### What you do not need
 
 - **No database.** Rules, the library and runtime catalogues and the deadlines are YAML files in
