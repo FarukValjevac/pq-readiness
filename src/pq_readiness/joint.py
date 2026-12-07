@@ -15,8 +15,10 @@ from . import __version__
 from .deadlines import upcoming_for_algorithm, upcoming_for_key
 from .keys import LEAK_FIX, KeyItem
 from .libraries import Library
+from .report import Assessment, Verdict
 from .runtimes import Runtime
 from .scanner import Finding
+from .tls import GroupKind
 
 SCHEMA_VERSION = 1
 Item = dict[str, Any]
@@ -118,6 +120,73 @@ def repo_items(
                 location=(k.path, None),
                 deadline_ids=[d.id for d in upcoming_for_key(k.algorithm, k.detail, today)],
                 fix=LEAK_FIX if k.leak else None,
+            )
+        )
+    return items
+
+
+VERDICTS = {
+    Verdict.READY: "ready",
+    Verdict.ACTION_NEEDED: "needs-action",
+    Verdict.PARTLY_READY: "partly-ready",
+    Verdict.NOT_READY: "not-ready",
+    Verdict.ERROR: "error",
+}
+
+
+def domain_items(assessments: list[Assessment], today: date, horizon: int = 365) -> list[Item]:
+    """Per domain a key-exchange item and a certificate-chain item, both carrying the domain's verdict."""
+    items: list[Item] = []
+    for a in assessments:
+        verdict = VERDICTS[a.verdict]
+        result = a.probe
+        if result is None:
+            reason = a.reasons[0] if a.reasons else "no answer"
+            fix = f"Check that the domain answers over TLS ({reason})."
+            items.append(
+                item(a.target, "tls-key-exchange", severity="high", status="needs-action", fix=fix, verdict=verdict)
+            )
+            continue
+        kind = result.group_kind
+        fixes = []
+        severity = "low"
+        if kind is GroupKind.PRE_STANDARD_PQ:
+            fixes.append("Move from the pre-standard Kyber draft to X25519MLKEM768.")
+            severity = "medium"
+        elif kind not in (GroupKind.HYBRID_PQ, GroupKind.PQ):
+            fixes.append("Enable a hybrid group such as X25519MLKEM768: recorded traffic can be decrypted later.")
+            severity = "high"
+        if result.tls_version != "TLSv1.3":
+            fixes.append("Enable TLS 1.3; post-quantum key exchange requires it.")
+            severity = "high" if severity == "high" else "medium"
+        items.append(
+            item(
+                a.target,
+                "tls-key-exchange",
+                severity=severity,
+                status="needs-action" if fixes else "ok",
+                algorithm=result.group,
+                component=result.tls_version,
+                fix=" ".join(fixes),
+                verdict=verdict,
+            )
+        )
+        vulnerable = [c for c in a.certificates if c.quantum_vulnerable]
+        due = [d for d, _ in a.upcoming if d.days_left(today) <= horizon]
+        chain_fixes = [] if result.certificate_verified else ["Fix the certificate chain: it could not be verified."]
+        chain_fixes += [due[0].fix] if due else []
+        first = a.upcoming[0][1] if a.upcoming else (vulnerable[0] if vulnerable else None)
+        items.append(
+            item(
+                a.target,
+                "certificate-chain",
+                severity="medium" if chain_fixes else "low",
+                status="needs-action" if chain_fixes else "ok",
+                algorithm=f"{first.key_type} {first.key_detail}".strip() if first else None,
+                component=first.subject if first else None,
+                deadline_ids=list(dict.fromkeys(d.id for d, _ in a.upcoming)),
+                fix=" ".join(chain_fixes),
+                verdict=verdict,
             )
         )
     return items

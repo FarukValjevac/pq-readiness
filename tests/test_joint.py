@@ -2,13 +2,18 @@ import json
 from datetime import UTC, date, datetime
 from pathlib import Path
 
-from pq_readiness import joint
+import pytest
+
+from pq_readiness import cli, joint, report
+from pq_readiness.certs import CertificateInfo
 from pq_readiness.cli import main
 from pq_readiness.keys import KeyItem
 from pq_readiness.libraries import find_libraries
+from pq_readiness.report import assess, failed
 from pq_readiness.rules import load_rules
 from pq_readiness.runtimes import find_runtimes
 from pq_readiness.scanner import rank, scan
+from pq_readiness.tls import ProbeResult
 
 FIXTURES = Path(__file__).parent / "fixtures"
 TODAY = date(2026, 12, 7)
@@ -84,3 +89,65 @@ def test_repo_json_option_writes_the_file(tmp_path: Path) -> None:
     doc = json.loads(out.read_text())
     assert doc["tool"] == "pq-readiness" and doc["items"]
     assert {i["system"] for i in doc["items"]} == {str(FIXTURES / "sample-app")}
+
+
+LEAF = CertificateInfo("pq.example", "CA", "ECDSA", "P-256", "sha256", datetime(2027, 3, 1, tzinfo=UTC), False)
+CA = CertificateInfo("WE1", "Root", "ECDSA", "P-256", "sha384", datetime(2029, 1, 1, tzinfo=UTC), True)
+
+
+def domain(group: str, version: str = "TLSv1.3", chain: tuple[CertificateInfo, ...] = (LEAF,)) -> list[joint.Item]:
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(report, "analyse_chain", lambda _: list(chain))
+        result = ProbeResult("pq.example", 443, version, group, "TLS_AES_256_GCM_SHA384", True, "python")
+        return joint.domain_items([assess(result, today=TODAY)], TODAY)
+
+
+def test_ready_domain_with_a_near_deadline_needs_action_on_the_chain() -> None:
+    kex, chain = domain("X25519MLKEM768", chain=(LEAF, CA))
+    assert all(list(i) == FIELDS for i in (kex, chain))
+    assert (kex["verdict"], kex["status"], kex["severity"], kex["fix"]) == ("needs-action", "ok", "low", None)
+    assert (kex["algorithm"], kex["component"], kex["location"]) == ("X25519MLKEM768", "TLSv1.3", None)
+    assert (chain["check"], chain["status"], chain["algorithm"], chain["component"]) == (
+        "certificate-chain",
+        "needs-action",
+        "ECDSA P-256",
+        "WE1",
+    )
+    assert chain["deadline_ids"] == ["chrome-p256-ca", "nist-ir-8547-deprecated", "nist-ir-8547-disallowed"]
+    assert chain["fix"] and "P-256" in chain["fix"]
+
+
+def test_ready_domain_with_only_distant_deadlines_is_ok() -> None:
+    kex, chain = domain("X25519MLKEM768")
+    assert (kex["verdict"], chain["status"], chain["fix"]) == ("ready", "ok", None)
+    assert chain["deadline_ids"] == ["nist-ir-8547-deprecated", "nist-ir-8547-disallowed"]
+
+
+def test_classical_and_old_tls_domains_need_action_on_the_key_exchange() -> None:
+    [kex, _] = domain("x25519")
+    assert (kex["verdict"], kex["status"], kex["severity"]) == ("not-ready", "needs-action", "high")
+    assert "X25519MLKEM768" in kex["fix"]
+    [kex, _] = domain("X25519MLKEM768", version="TLSv1.2")
+    assert (kex["verdict"], kex["status"], kex["severity"]) == ("partly-ready", "needs-action", "medium")
+
+
+def test_unreachable_domain_is_one_error_item() -> None:
+    [only] = joint.domain_items([failed("down.example:443", "could not be resolved")], TODAY)
+    assert (only["check"], only["verdict"], only["status"], only["algorithm"]) == (
+        "tls-key-exchange",
+        "error",
+        "needs-action",
+        None,
+    )
+    assert "could not be resolved" in only["fix"]
+
+
+def test_domain_json_option_writes_the_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        cli, "probe", lambda host, timeout=10.0: ProbeResult(host, 443, "TLSv1.3", "x25519", "c", True, "python")
+    )
+    monkeypatch.setattr(report, "analyse_chain", lambda _: [])
+    out = tmp_path / "domains.json"
+    assert cli.main(["domain", "a.example", "b.example", "--json", str(out)]) == 1
+    items = json.loads(out.read_text())["items"]
+    assert [i["system"] for i in items] == ["a.example:443"] * 2 + ["b.example:443"] * 2

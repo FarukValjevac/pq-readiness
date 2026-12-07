@@ -150,7 +150,7 @@ name is replaced. `--out DIR` and absolute file names still go exactly where you
 | `*.cbom.json` | `--cbom` | [CycloneDX 1.6 CBOM](https://cyclonedx.org/capabilities/cbom/), the standard cryptography inventory for tools and audits |
 | `<folder>.sarif` | `repo --sarif` | SARIF 2.1.0, shown as alerts by GitHub code scanning |
 | `<folder>-plan.md` | `repo --plan` | a migration plan written by an LLM (see below) |
-| `<folder>.json` | `repo --json` | one item per finding, library, runtime and key file, with the ids of the deadlines that apply; read by [stackexpiry](https://github.com/FarukValjevac/stackexpiry)'s `report` to put pq-readiness results on its timeline |
+| `domains.json`, `<folder>.json` | `--json` | one item per key exchange and certificate chain (`domain`) or per finding, library, runtime and key file (`repo`), with the verdict, the fix and the ids of the deadlines that apply; read by [stackexpiry](https://github.com/FarukValjevac/stackexpiry)'s `report` to put pq-readiness results on its timeline |
 
 Add your own code rules with `--rules my-rules.yaml` (format in `src/pq_readiness/rules.py`).
 
