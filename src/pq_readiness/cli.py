@@ -13,7 +13,7 @@ from collections.abc import Sequence
 from datetime import date
 from pathlib import Path
 
-from . import __version__, agility, baseline, plan
+from . import __version__, agility, baseline, joint, plan
 from .cbom import build_cbom
 from .deadlines import upcoming_for_algorithm, upcoming_for_key
 from .keys import LEAK_FIX, find_keys
@@ -63,6 +63,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     repo.add_argument(
         "--baseline", type=Path, metavar="FILE", help="only fail on findings that are not in this baseline"
+    )
+    repo.add_argument(
+        "--json", nargs="?", const="", metavar="FILE", help="also write JSON for stackexpiry's joint report"
     )
     repo.add_argument("--plan", nargs="?", const="", metavar="FILE", help="also write a migration plan made by an LLM")
     repo.add_argument("--write-baseline", type=Path, metavar="FILE", help="accept all current findings into a baseline")
@@ -175,6 +178,9 @@ def check_repo(args: argparse.Namespace) -> int:
         write_json(
             target(args.out, args.sarif, f"{name}.sarif"), build_sarif(findings, libraries, keys, runtimes), "SARIF"
         )
+    if args.json is not None:
+        items = joint.repo_items(str(path), findings, libraries, keys, runtimes, date.today())
+        write_json(target(args.out, args.json, f"{name}.json"), joint.document(items), "JSON")
     if args.plan is not None:
         plan_file = target(args.out, args.plan, f"{name}-plan.md")
         try:
