@@ -10,9 +10,10 @@ Setup should never be the hard part. There is no database, no server, no API key
 ## Picking an issue
 
 Issues labelled [`good first issue`](https://github.com/FarukValjevac/pq-readiness/labels/good%20first%20issue) are a
-good place to start. To take an issue, comment that you take it and, in a sentence, how you plan to do it. You do not
-need to wait for permission: start right away. The maintainer then assigns the issue to you, and an assigned issue is
-taken, so pick an unassigned one. If you stop working on an issue, say so in a comment and it becomes free again.
+good place to start. To take an issue, comment that you take it and, in a sentence, how you plan to do it, then start
+working. You do not need to wait for permission or an assignment. An issue someone has taken in a comment is theirs,
+so pick one nobody has claimed; the maintainer assigns it to you later as a marker. If you stop working on an issue,
+say so in a comment and it becomes free again.
 
 ## Development loop
 
