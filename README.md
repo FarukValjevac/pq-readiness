@@ -1,5 +1,7 @@
 # Post-quantum readiness
 
+[![ci](https://github.com/FarukValjevac/pq-readiness/actions/workflows/ci.yml/badge.svg)](https://github.com/FarukValjevac/pq-readiness/actions/workflows/ci.yml)
+
 **Is your website, API or codebase ready for post-quantum cryptography, and will it still be next year?** pq-readiness
 exposes what is fine today but has to change soon: it checks domains and code, shows published deadlines with the days
 left, and tells you what to change first.
@@ -223,5 +225,8 @@ uv sync
 uv run ruff check && uv run ruff format --check && uv run mypy && uv run pytest
 PQ_NETWORK_TESTS=1 uv run pytest   # also run the live TLS tests
 ```
+
+How to add a rule, a library or a deadline, and how pull requests and releases work: [CONTRIBUTING.md](CONTRIBUTING.md).
+Security problems: [SECURITY.md](SECURITY.md).
 
 MIT licensed.
