@@ -1,5 +1,26 @@
 # Changelog
 
+## 1.3.0 (2026-12-07)
+
+- The NIST deadlines follow the final NIST IR 8547 (October 2026): quantum-vulnerable public-key algorithms of every
+  key size are deprecated from 2031-01-01 (the draft only covered 112-bit keys) and disallowed from 2036-01-01
+  (previously 2035-01-01). Both are now `final`.
+- `deadlines.yaml` has a versioned format shared with [stackexpiry](https://github.com/FarukValjevac/stackexpiry),
+  which imports it: `schema_version: 1`, and every entry has `kind` (distrust, deprecation, disallowed) and
+  `last_verified`. A JSON schema (`deadlines.schema.json`) ships next to it and is checked in CI.
+- CONTRIBUTING.md explains how to add or fix a deadline.
+- The GitHub Action uses `astral-sh/setup-uv@v7` and `github/codeql-action/upload-sarif@v4`.
+- The v1.3.0 release tag was published with the version still set to 1.1.0, so `pq-readiness --version` prints
+  1.1.0 for that tag; versions installed from `main` after it print 1.3.0.
+
+## 1.2.0 (2026-12-07)
+
+- README points to stackexpiry: pq-readiness checks what is affected, stackexpiry shows by when.
+- CONTRIBUTING.md, SECURITY.md (private vulnerability reporting), issue forms for bugs and deadlines, AGENTS.md for
+  coding agents.
+- Dependabot, CodeQL and dependency review on every pull request.
+- No change to the tool itself; its version still reported 1.1.0.
+
 ## 1.1.0 (2026-12-06)
 
 - Keys and certificates stored in a codebase (PEM, DER, OpenSSH, JWK) are inventoried with kind, algorithm, size and

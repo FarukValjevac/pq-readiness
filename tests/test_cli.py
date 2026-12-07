@@ -81,3 +81,12 @@ def test_plain_run_keeps_git_clean(tmp_path: Path) -> None:
     ]
     status = subprocess.run(["git", "status", "--porcelain"], cwd=tmp_path, capture_output=True, text=True).stdout
     assert "reports" not in status
+
+
+def test_version_comes_from_pyproject() -> None:
+    import tomllib
+
+    from pq_readiness import __version__
+
+    pyproject = Path(__file__).parent.parent / "pyproject.toml"
+    assert __version__ == tomllib.loads(pyproject.read_text())["project"]["version"]
