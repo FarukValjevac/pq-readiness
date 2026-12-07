@@ -11,6 +11,10 @@ import yaml
 
 from .certs import CertificateInfo
 
+SCHEMA_VERSION = 1
+STATUSES = ("final", "announced", "draft")
+KINDS = ("distrust", "deprecation", "disallowed")
+
 
 @dataclass(frozen=True)
 class Deadline:
@@ -18,6 +22,8 @@ class Deadline:
     title: str
     date: dt.date
     status: str
+    kind: str
+    last_verified: dt.date
     fix: str
     source: str
     certificates: dict[str, Any]
@@ -45,19 +51,27 @@ class Deadline:
         return (self.date - today).days
 
 
-def load() -> list[Deadline]:
-    raw = yaml.safe_load(resources.files("pq_readiness").joinpath("deadlines.yaml").read_text())
+def parse(text: str) -> list[Deadline]:
+    """Read a deadline file; an unknown schema_version or an incomplete entry is an error, unknown fields are not."""
+    raw = yaml.safe_load(text)
+    if not isinstance(raw, dict) or raw.get("schema_version") != SCHEMA_VERSION:
+        raise ValueError(f"deadlines: needs schema_version {SCHEMA_VERSION} and a list of deadlines")
     deadlines = []
-    for item in raw:
+    for item in raw.get("deadlines") or []:
         applies = item.get("applies_to") or {}
-        if not isinstance(item.get("date"), dt.date) or item.get("status") not in ("final", "announced", "draft"):
-            raise ValueError(f"deadline {item.get('id')!r}: needs a date and a status (final, announced or draft)")
+        where = f"deadline {item.get('id')!r}"
+        if not isinstance(item.get("date"), dt.date) or item.get("status") not in STATUSES:
+            raise ValueError(f"{where}: needs a date and a status ({', '.join(STATUSES)})")
+        if item.get("kind") not in KINDS or not isinstance(item.get("last_verified"), dt.date):
+            raise ValueError(f"{where}: needs a kind ({', '.join(KINDS)}) and a last_verified date")
         deadlines.append(
             Deadline(
                 id=item["id"],
                 title=item["title"],
                 date=item["date"],
                 status=item["status"],
+                kind=item["kind"],
+                last_verified=item["last_verified"],
                 fix=" ".join(str(item["fix"]).split()),
                 source=item["source"],
                 certificates=applies.get("certificates") or {},
@@ -65,6 +79,10 @@ def load() -> list[Deadline]:
             )
         )
     return sorted(deadlines, key=lambda d: d.date)
+
+
+def load() -> list[Deadline]:
+    return parse(resources.files("pq_readiness").joinpath("deadlines.yaml").read_text())
 
 
 def upcoming_for_certificates(certs: list[CertificateInfo], today: dt.date) -> list[tuple[Deadline, CertificateInfo]]:
