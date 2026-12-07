@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: How to contribute
+    url: https://github.com/FarukValjevac/pq-readiness/blob/main/CONTRIBUTING.md
+    about: Setup, tests, rules, libraries, deadlines.
+  - name: Report a security problem
+    url: https://github.com/FarukValjevac/pq-readiness/security/advisories/new
+    about: Privately, not as a public issue. See SECURITY.md.

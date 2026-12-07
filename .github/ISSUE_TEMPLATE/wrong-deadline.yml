@@ -1,0 +1,33 @@
+name: Wrong deadline
+description: pq-readiness shows a deadline that is wrong or out of date.
+labels: [data]
+body:
+  - type: input
+    id: deadline
+    attributes:
+      label: Deadline
+      description: The title or id as pq-readiness shows it.
+      placeholder: Chrome stops trusting certificate authority keys on ECDSA P-256
+    validations:
+      required: true
+  - type: textarea
+    id: wrong
+    attributes:
+      label: What is wrong
+      description: The date, the status (final, announced, draft), what it applies to, or the fix.
+    validations:
+      required: true
+  - type: textarea
+    id: correct
+    attributes:
+      label: What is correct
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Primary source
+      description: The vendor's, browser's or standards body's own page, not a blog post or a forum answer.
+      placeholder: https://
+    validations:
+      required: true

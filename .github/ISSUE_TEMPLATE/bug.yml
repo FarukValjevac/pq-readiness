@@ -1,0 +1,39 @@
+name: Bug report
+description: pq-readiness crashed, missed something, or reported something it should not.
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `pq-readiness --version`.
+    validations:
+      required: true
+  - type: input
+    id: command
+    attributes:
+      label: Command
+      description: The command you ran.
+      placeholder: pq-readiness repo .
+    validations:
+      required: true
+  - type: textarea
+    id: input
+    attributes:
+      label: Domain or file that was checked
+      description: The domain, or the scanned file or a minimal copy of it. Leave out anything private, never paste a private key.
+      render: text
+  - type: textarea
+    id: happened
+    attributes:
+      label: What happened
+      description: The output, or what went wrong.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true

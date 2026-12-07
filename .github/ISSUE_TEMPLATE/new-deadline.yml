@@ -1,0 +1,56 @@
+name: New deadline
+description: Cryptography that is fine today stops being acceptable on a published date, and pq-readiness does not know it yet.
+labels: [data]
+body:
+  - type: input
+    id: title
+    attributes:
+      label: What changes
+      placeholder: Browser X stops trusting RSA-2048 certificate authority keys
+    validations:
+      required: true
+  - type: input
+    id: applies
+    attributes:
+      label: What it applies to
+      description: Algorithms, key types and sizes, certificates (CA or any).
+      placeholder: CA certificates with RSA 2048-bit keys
+    validations:
+      required: true
+  - type: input
+    id: date
+    attributes:
+      label: Date
+      description: As YYYY-MM-DD, as the source states it.
+    validations:
+      required: true
+  - type: dropdown
+    id: status
+    attributes:
+      label: How certain is the date
+      options:
+        - final
+        - announced
+        - draft
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Primary source
+      description: The vendor's, browser's or standards body's own announcement.
+      placeholder: https://
+    validations:
+      required: true
+  - type: textarea
+    id: fix
+    attributes:
+      label: What to do
+      description: The fix, in one or two sentences.
+    validations:
+      required: true
+  - type: markdown
+    attributes:
+      value: |
+        Deadlines are shared with [stackexpiry](https://github.com/FarukValjevac/stackexpiry), which shows them on
+        its timeline, so a deadline added here reaches both tools.
