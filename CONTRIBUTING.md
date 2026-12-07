@@ -73,8 +73,8 @@ distrusts a key type, a standards body deprecates or disallows an algorithm. Eve
 `src/pq_readiness/deadlines.yaml`, with no code change needed to add one. You can add or fix one in the GitHub web
 editor; CI checks it against `src/pq_readiness/deadlines.schema.json` and tells you which field is wrong.
 
-[stackexpiry](https://github.com/FarukValjevac/stackexpiry) imports this file from every pq-readiness release and
-shows the same deadlines on its timeline, so an entry added here reaches both tools.
+[stackexpiry](https://github.com/FarukValjevac/stackexpiry) imports this file from the latest pq-readiness release
+once a month and shows the same deadlines on its timeline, so an entry added here reaches both tools.
 
 The shape of an entry:
 
