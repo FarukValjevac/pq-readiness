@@ -20,10 +20,9 @@ def test_version(capsys: pytest.CaptureFixture[str]) -> None:
     assert __version__ in capsys.readouterr().out
 
 
-def test_domain_needs_a_host() -> None:
-    with pytest.raises(SystemExit) as exit_info:
-        build_parser().parse_args(["domain"])
-    assert exit_info.value.code == 2
+def test_domain_needs_a_host(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["domain"]) == 2  # a host on the command line or in --hosts-file
+    assert "at least one HOST" in capsys.readouterr().err
 
 
 def test_repo_defaults_to_current_folder() -> None:

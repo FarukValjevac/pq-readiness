@@ -48,6 +48,13 @@ pq-readiness domain www.example.com api.example.com
 
 The result is printed and saved as `reports/domains-report.md`.
 
+For many domains, list them in a file, one per line (`host` or `host:port`; blank lines and `#` comments are
+ignored), and check them all in one run with one combined report. Several handshakes run at the same time:
+
+```sh
+pq-readiness domain --hosts-file domains.txt --json
+```
+
 ```
 www.faruk-valjevac.at:443  READY
   TLS     TLSv1.3  X25519MLKEM768  (hybrid post-quantum)  via python
