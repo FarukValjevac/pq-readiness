@@ -28,17 +28,27 @@ The method, the classification and its limits are described in [docs/approach.md
 
 ## How to use
 
-### 1. Install (once)
+### 1. Install
 
-Requires [uv](https://docs.astral.sh/uv/). Python 3.15 is installed automatically: it is the first Python whose
-`ssl` module can request and report TLS key-exchange groups.
+Run it without installing, with [uv](https://docs.astral.sh/uv/):
 
 ```sh
-uv tool install git+https://github.com/FarukValjevac/pq-readiness@v1.3.0
+uvx pq-readiness --version
+```
+
+Or install the `pq-readiness` command once, so it works in every folder:
+
+```sh
+uv tool install pq-readiness
 pq-readiness --version
 ```
 
-The `pq-readiness` command now works in every folder. Update later with `uv tool upgrade pq-readiness`.
+uv installs Python 3.15 automatically: it is the first Python whose `ssl` module can request and report TLS
+key-exchange groups. With [pipx](https://pipx.pypa.io/) you need Python 3.15 yourself:
+`pipx install --python python3.15 pq-readiness`.
+
+Update later with `uv tool upgrade pq-readiness` or `pipx upgrade pq-readiness`. The newest unreleased version:
+`uv tool install git+https://github.com/FarukValjevac/pq-readiness`.
 
 ### 2. Check a website or API
 

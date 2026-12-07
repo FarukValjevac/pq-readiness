@@ -73,7 +73,8 @@ shows by when things must change and imports this repository's deadlines.
   (algorithm, size, file, line) leaves the scan.
 - **No network except the checked domains** and, with `--plan`, the configured model endpoint. No telemetry.
 - `docs/material/` is ignored by Git on purpose; do not add it.
-- The README's install and Action examples point to the latest release tag; change them only when releasing.
+- The README's Action example points to the latest release tag; change it only when releasing. Pushing a `v*`
+  tag publishes to PyPI (`release.yml`); only the maintainer pushes tags.
 
 ## Definition of done
 
