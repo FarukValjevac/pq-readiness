@@ -7,6 +7,13 @@ format, or fixing a bug.
 
 Setup should never be the hard part. There is no database, no server, no API key and no `.env` file.
 
+## Picking an issue
+
+Issues labelled [`good first issue`](https://github.com/FarukValjevac/pq-readiness/labels/good%20first%20issue) are a
+good place to start. To take an issue, comment that you take it and, in a sentence, how you plan to do it. You do not
+need to wait for permission: start right away. The maintainer then assigns the issue to you, and an assigned issue is
+taken, so pick an unassigned one. If you stop working on an issue, say so in a comment and it becomes free again.
+
 ## Development loop
 
 You need one thing: [uv](https://docs.astral.sh/uv/). It installs Python 3.15 and every dependency, pinned in
