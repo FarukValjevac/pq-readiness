@@ -64,9 +64,6 @@ def build_parser() -> argparse.ArgumentParser:
     repo.add_argument(
         "--baseline", type=Path, metavar="FILE", help="only fail on findings that are not in this baseline"
     )
-    repo.add_argument(
-        "--json", nargs="?", const="", metavar="FILE", help="also write JSON for stackexpiry's joint report"
-    )
     repo.add_argument("--plan", nargs="?", const="", metavar="FILE", help="also write a migration plan made by an LLM")
     repo.add_argument("--write-baseline", type=Path, metavar="FILE", help="accept all current findings into a baseline")
     return parser
@@ -81,6 +78,9 @@ def _outputs(command: argparse.ArgumentParser) -> None:
     )
     command.add_argument("--markdown", metavar="FILE", help="where to write the Markdown report (default: in --out)")
     command.add_argument("--cbom", nargs="?", const="", metavar="FILE", help="also write a CycloneDX 1.6 CBOM")
+    command.add_argument(
+        "--json", nargs="?", const="", metavar="FILE", help="also write JSON for stackexpiry's joint report"
+    )
 
 
 def assess_domains(hosts: Sequence[str], horizon: int = 365) -> list[Assessment]:
@@ -108,6 +108,9 @@ def check_domains(args: argparse.Namespace) -> int:
     write(target(args.out, args.markdown, "domains-report.md"), render_markdown(assessments), "Report")
     if args.cbom is not None:
         write_json(target(args.out, args.cbom, "domains.cbom.json"), build_cbom(assessments=assessments), "CBOM")
+    if args.json is not None:
+        items = joint.domain_items(assessments, date.today(), args.horizon)
+        write_json(target(args.out, args.json, "domains.json"), joint.document(items), "JSON")
     return EXIT_CODES[worst(assessments)]
 
 
