@@ -82,8 +82,8 @@ www.faruk-valjevac.at:443  READY, ACTION NEEDED BY 2027-03-15
 ```
 
 Deadlines live in [`src/pq_readiness/deadlines.yaml`](src/pq_readiness/deadlines.yaml): Chrome's distrust of P-256 CA
-keys (15 March 2027) and NIST IR 8547 (draft: 112-bit RSA/ECC deprecated from 2031, quantum-vulnerable algorithms
-disallowed from 2035). Adding a new one needs no code change. `--horizon DAYS` sets how close a deadline must be to
+keys (15 March 2027) and NIST IR 8547 (final, October 2026: quantum-vulnerable algorithms of every key size deprecated
+from 2031 and disallowed from 2036). Adding a new one needs no code change. `--horizon DAYS` sets how close a deadline must be to
 count as "action needed" (default 365). Code findings show the deadlines that apply to their algorithm.
 
 ### 3. Scan a codebase

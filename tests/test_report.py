@@ -82,7 +82,8 @@ def test_repo_markdown_has_the_same_layout() -> None:
     )
     assert "| jsonwebtoken | 9.0.2 | classical-only |" in md
     assert "Catalogue reviewed 2026-12-06; check the release notes" in md
-    assert "  Deadline: 2035-01-01 (draft), NIST disallows quantum-vulnerable public-key algorithms." in md
+    assert "  Deadline: 2031-01-01 (final), NIST deprecates quantum-vulnerable public-key algorithms." in md
+    assert "  Deadline: 2036-01-01 (final), NIST disallows quantum-vulnerable public-key algorithms." in md
 
 
 def test_ready_today_with_a_near_deadline_needs_action(monkeypatch: pytest.MonkeyPatch) -> None:

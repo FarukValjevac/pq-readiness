@@ -31,5 +31,7 @@ def test_past_deadlines_are_ignored() -> None:
 
 
 def test_code_algorithms_get_the_nist_deadline() -> None:
-    assert [d.id for d in upcoming_for_algorithm("RSA", TODAY)] == ["nist-ir-8547-disallowed"]
+    ids = ["nist-ir-8547-deprecated", "nist-ir-8547-disallowed"]
+    assert [d.id for d in upcoming_for_algorithm("RSA", TODAY)] == ids
+    assert [d.id for d in upcoming_for_algorithm("RSA", date(2031, 6, 1))] == ["nist-ir-8547-disallowed"]
     assert upcoming_for_algorithm("TLS", TODAY) == []

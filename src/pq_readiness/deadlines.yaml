@@ -11,19 +11,20 @@
   fix: Get a certificate whose chain has no CA key on P-256 before the date; ask your certificate authority, hosting or CDN provider.
   source: https://blog.google/security/keeping-https-connections-safe-in-chrome/
 - id: nist-ir-8547-deprecated
-  title: NIST deprecates 112-bit RSA and elliptic-curve keys (RSA-2048, P-256)
+  title: NIST deprecates quantum-vulnerable public-key algorithms
   date: 2031-01-01
-  status: draft
+  status: final
   applies_to:
-    certificates: {role: any, key_types: [RSA, ECDSA], key_details: [2048 bits, P-256]}
-  fix: Plan the move to ML-KEM and ML-DSA; use larger classical keys only as a stopgap.
-  source: https://csrc.nist.gov/pubs/ir/8547/ipd
+    certificates: {role: any, key_types: [RSA, ECDSA, Ed25519, Ed448, DSA]}
+    algorithms: [RSA, ECDSA, ECDH, DH, DSA, EdDSA, X25519, SSH]
+  fix: Plan the move to ML-KEM and ML-DSA now; after 2030 these algorithms are deprecated at every key size. US federal high-impact systems must move earlier (OMB M-26-15).
+  source: https://csrc.nist.gov/pubs/ir/8547/final
 - id: nist-ir-8547-disallowed
   title: NIST disallows quantum-vulnerable public-key algorithms
-  date: 2035-01-01
-  status: draft
+  date: 2036-01-01
+  status: final
   applies_to:
     certificates: {role: any, key_types: [RSA, ECDSA, Ed25519, Ed448, DSA]}
     algorithms: [RSA, ECDSA, ECDH, DH, DSA, EdDSA, X25519, SSH]
   fix: Replace with ML-KEM for key establishment and ML-DSA or SLH-DSA for signatures.
-  source: https://csrc.nist.gov/pubs/ir/8547/ipd
+  source: https://csrc.nist.gov/pubs/ir/8547/final
