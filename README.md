@@ -4,6 +4,10 @@
 exposes what is fine today but has to change soon: it checks domains and code, shows published deadlines with the days
 left, and tells you what to change first.
 
+[pq-readiness](https://github.com/FarukValjevac/pq-readiness) checks what is affected by the move to post-quantum
+cryptography; [stackexpiry](https://github.com/FarukValjevac/stackexpiry) shows by when each part of your stack has
+to change.
+
 ## The problem
 
 Every public-key algorithm on today's internet (RSA, ECDSA, ECDH, X25519) can be broken by a large enough quantum
