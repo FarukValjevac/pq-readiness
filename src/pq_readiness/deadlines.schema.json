@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/FarukValjevac/pq-readiness/blob/main/src/pq_readiness/deadlines.schema.json",
+  "title": "pq-readiness deadlines",
+  "description": "Published dates after which cryptography that is acceptable today stops being acceptable. Read by pq-readiness and imported by stackexpiry. Dates are YAML dates, compared here in their YYYY-MM-DD form.",
+  "type": "object",
+  "required": ["schema_version", "deadlines"],
+  "properties": {
+    "schema_version": {"const": 1},
+    "deadlines": {"type": "array", "items": {"$ref": "#/$defs/deadline"}}
+  },
+  "$defs": {
+    "date": {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"},
+    "names": {"type": "array", "items": {"type": "string", "minLength": 1}, "minItems": 1},
+    "deadline": {
+      "type": "object",
+      "required": ["id", "title", "date", "status", "kind", "applies_to", "fix", "source", "last_verified"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "description": "Stable forever: never renamed or reused."},
+        "title": {"type": "string", "minLength": 1},
+        "date": {"$ref": "#/$defs/date", "description": "The day the change takes effect, as the source states it."},
+        "status": {"enum": ["final", "announced", "draft"], "description": "How certain the date is."},
+        "kind": {"enum": ["distrust", "deprecation", "disallowed"], "description": "What happens on the date."},
+        "applies_to": {
+          "type": "object",
+          "minProperties": 1,
+          "properties": {
+            "certificates": {
+              "type": "object",
+              "required": ["role", "key_types"],
+              "properties": {
+                "role": {"enum": ["ca", "any"]},
+                "key_types": {"$ref": "#/$defs/names"},
+                "key_details": {"$ref": "#/$defs/names"}
+              }
+            },
+            "algorithms": {"$ref": "#/$defs/names"}
+          }
+        },
+        "fix": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "pattern": "^https://"},
+        "last_verified": {"$ref": "#/$defs/date", "description": "The day the source was last checked for this entry."}
+      }
+    }
+  }
+}
