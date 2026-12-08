@@ -8,8 +8,11 @@ unknown fields.
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime
+from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 from . import __version__
 from .deadlines import upcoming_for_algorithm, upcoming_for_key
@@ -39,6 +42,7 @@ def item(
 ) -> Item:
     return {
         "system": system,
+        "repository": None,
         "check": check,
         "verdict": verdict,
         "severity": severity,
@@ -69,6 +73,7 @@ def repo_items(
     keys: list[KeyItem],
     runtimes: list[Runtime],
     today: date,
+    repository: str | None = None,
 ) -> list[Item]:
     """Code findings need action; libraries, runtimes and keys only when the report says so."""
     items = [
@@ -122,6 +127,8 @@ def repo_items(
                 fix=LEAK_FIX if k.leak else None,
             )
         )
+    for entry in items:
+        entry["repository"] = repository
     return items
 
 
@@ -190,3 +197,50 @@ def domain_items(assessments: list[Assessment], today: date, horizon: int = 365)
             )
         )
     return items
+
+
+_ORIGIN = re.compile(r'^\[remote\s+"origin"\]\s*$')
+_SECTION = re.compile(r"^\[")
+_URL = re.compile(r"^url\s*=\s*(.+?)\s*$")
+_SCP = re.compile(r"^(?:[^@/]+@)?([^:/]+):(.+)$")
+
+
+def normalise_remote(url: str) -> str | None:
+    """`host/owner/repo` in lowercase, without scheme, user info, credentials, port or `.git`; None if not a host."""
+    url = url.strip()
+    if "://" in url:
+        parts = urlsplit(url)
+        host, path = parts.hostname, parts.path
+    elif match := _SCP.match(url):
+        host, path = match.group(1), match.group(2)
+    else:
+        return None
+    path = path.strip("/").removesuffix(".git").strip("/")
+    if not host or not path:
+        return None
+    return f"{host}/{path}".lower()
+
+
+def repository_name(folder: Path) -> str | None:
+    """The normalised `origin` remote of the git root that contains `folder`, read locally from `.git/config`."""
+    for root in (folder.resolve(), *folder.resolve().parents):
+        dot_git = root / ".git"
+        if dot_git.is_file():
+            pointer = dot_git.read_text(errors="replace").strip().removeprefix("gitdir:").strip()
+            gitdir = (root / pointer).resolve()
+            common = gitdir / "commondir"
+            dot_git = (gitdir / common.read_text().strip()).resolve() if common.is_file() else gitdir
+        if not dot_git.is_dir():
+            continue
+        config = dot_git / "config"
+        if not config.is_file():
+            return None
+        in_origin = False
+        for line in config.read_text(errors="replace").splitlines():
+            line = line.strip()
+            if _SECTION.match(line):
+                in_origin = bool(_ORIGIN.match(line))
+            elif in_origin and (match := _URL.match(line)):
+                return normalise_remote(match.group(1))
+        return None
+    return None

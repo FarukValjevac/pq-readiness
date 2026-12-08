@@ -19,6 +19,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 TODAY = date(2026, 12, 7)
 FIELDS = [
     "system",
+    "repository",
     "check",
     "verdict",
     "severity",
@@ -48,6 +49,7 @@ def test_code_findings_need_action_and_carry_deadline_ids() -> None:
     assert items and all(list(i) == FIELDS for i in items)
     rsa = next(i for i in items if i["check"] == "rsa-keygen")
     assert rsa == {
+        "repository": None,
         "system": "sample-app",
         "check": "rsa-keygen",
         "verdict": None,
@@ -151,3 +153,45 @@ def test_domain_json_option_writes_the_file(tmp_path: Path, monkeypatch: pytest.
     assert cli.main(["domain", "a.example", "b.example", "--json", str(out)]) == 1
     items = json.loads(out.read_text())["items"]
     assert [i["system"] for i in items] == ["a.example:443"] * 2 + ["b.example:443"] * 2
+
+
+@pytest.mark.parametrize(
+    ("url", "name"),
+    [
+        ("https://github.com/Owner/Repo.git", "github.com/owner/repo"),
+        ("https://user:secret@github.com:443/owner/repo/", "github.com/owner/repo"),
+        ("git@github.com:owner/repo.git", "github.com/owner/repo"),
+        ("ssh://git@gitlab.example.org:2222/group/sub/repo.git", "gitlab.example.org/group/sub/repo"),
+        ("/srv/git/repo.git", None),
+        ("file:///srv/git/repo.git", None),
+    ],
+)
+def test_remote_is_normalised(url: str, name: str | None) -> None:
+    assert joint.normalise_remote(url) == name
+
+
+def git_repo(root: Path, config: str) -> Path:
+    (root / ".git").mkdir(parents=True)
+    (root / ".git" / "config").write_text(config)
+    (root / "src").mkdir()
+    return root / "src"
+
+
+def test_repository_comes_from_origin_of_the_enclosing_git_root(tmp_path: Path) -> None:
+    folder = git_repo(
+        tmp_path / "app",
+        '[core]\n\tbare = false\n[remote "upstream"]\n\turl = https://github.com/other/app\n'
+        '[remote "origin"]\n\turl = git@github.com:Owner/App.git\n',
+    )
+    assert joint.repository_name(folder) == "github.com/owner/app"
+
+
+def test_repository_is_null_without_origin(tmp_path: Path) -> None:
+    folder = git_repo(tmp_path / "app", '[remote "upstream"]\n\turl = https://github.com/other/app\n')
+    assert joint.repository_name(folder) is None
+
+
+def test_repo_items_carry_the_repository_and_domains_do_not() -> None:
+    items = joint.repo_items("app", [], [], [], [], TODAY, "github.com/owner/app")
+    assert all(i["repository"] == "github.com/owner/app" for i in items)
+    assert joint.item("a.example:443", "tls-key-exchange", severity="high", status="ok")["repository"] is None
