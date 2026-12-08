@@ -93,3 +93,8 @@ the project should have the same context, so this file, INTERFACES.md and the im
 **D21, 7 Dec 2026: Only Faruk pushes release tags.** Decided by Faruk. A tag publishes a release (in pq-readiness,
 `release.yml` uploads it to PyPI, and a version can never be uploaded twice), so it is never automated or left to an
 agent. When a release is ready, the agent asks Faruk to push the tag and waits.
+
+**D22, 8 Dec 2026: Never expose a secret.** Decided by Faruk, for both repositories. No tokens, keys, passwords,
+`.env` contents, private repository names, local paths or private contact data in code, tests, docs, commits, issues,
+pull requests or pasted logs; a secret found is reported privately (SECURITY.md). The rule is in AGENTS.md and
+CONTRIBUTING.md, in the same words as in stackexpiry.
