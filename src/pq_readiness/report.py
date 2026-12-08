@@ -117,7 +117,8 @@ def render_terminal(assessments: list[Assessment], now: datetime | None = None) 
         lines += [f"  cert   {_certificate_line(c, i, now)}" for i, c in enumerate(a.certificates)]
         today = now.date()
         for d, cert in a.upcoming:
-            when = f"{d.date.isoformat()} ({d.days_left(today)} days, {d.status})"
+            verified = f"verified on {d.last_verified.isoformat()}"
+            when = f"{d.date.isoformat()} ({d.days_left(today)} days, {d.status}, {verified})"
             lines.append(f"  upcoming {when}  {d.title}: {cert.subject} ({cert.key_type} {cert.key_detail})")
             lines.append(f"           fix: {d.fix}")
         lines += [f"  - {reason}" for reason in a.reasons]
@@ -153,7 +154,8 @@ def render_markdown(assessments: list[Assessment], now: datetime | None = None) 
             lines += ["", "**Upcoming deadlines:** fine today, must change by the date.", ""]
             for d, cert in a.upcoming:
                 key = f"{cert.key_type} {cert.key_detail}"
-                lines.append(f"- **{d.date.isoformat()}** ({d.status}): {d.title}, affects {cert.subject} ({key}).")
+                meta = f"{d.status}, verified on {d.last_verified.isoformat()}"
+                lines.append(f"- **{d.date.isoformat()}** ({meta}): {d.title}, affects {cert.subject} ({key}).")
                 lines.append(f"  {d.fix} [Source]({d.source})")
         if a.certificates:
             lines += ["", "| Certificate | Role | Key | Signature | Expires |", "| --- | --- | --- | --- | --- |"]
@@ -207,7 +209,8 @@ def render_repo_markdown(
                 )
                 lines.append(f"  Fix: {f.rule.fix}")
                 for d in upcoming_for_algorithm(f.rule.algorithm, now.date()):
-                    lines.append(f"  Deadline: {d.date.isoformat()} ({d.status}), {d.title}.")
+                    verified = f"verified on {d.last_verified.isoformat()}"
+                    lines.append(f"  Deadline: {d.date.isoformat()} ({d.status}, {verified}), {d.title}.")
     if findings:
         lines += [
             "",
