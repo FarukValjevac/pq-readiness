@@ -135,6 +135,25 @@ repositories found no direct cryptography in code: in typical application code, 
 (TLS termination) and in dependencies (one classical-only library, `node-forge`), not in the code itself. Two
 open-source JWT libraries, by contrast, show 60 and 96 occurrences of classical signatures and key handling.
 
+### Tested on three public repositories (8 December 2026)
+
+pq-readiness 1.4.0 on shallow clones of the default branch, without a baseline:
+
+| Repository | Language | Commit | Code findings | Stored keys and certificates |
+| --- | --- | --- | --- | --- |
+| [go-gitea/gitea](https://github.com/go-gitea/gitea) | Go | 2e31599 | 52 | 10 (6 private) |
+| [parse-community/parse-server](https://github.com/parse-community/parse-server) | Node.js | 3403fb2 | 50 | 7 (1 private) |
+| [mitmproxy/mitmproxy](https://github.com/mitmproxy/mitmproxy) | Python | ea51194 | 27 | 132 (26 private) |
+
+Most findings are correct: RS256 as the default JWT and OIDC signing algorithm, RSA and ECDSA key generation for
+certificates and signing keys, classical TLS groups and SSH host keys in configuration, and test keys and
+certificates stored in the repository. Many sit in tests and fixtures, which is what a baseline (or a future
+`--exclude`) is for. Two kinds of false positive were found and are open:
+
+- PEM private keys used for TLS are also reported as SSH keys ([#177](https://github.com/FarukValjevac/pq-readiness/issues/177)).
+- Certificate and CRL validity (`CA_EXPIRY = timedelta(days=10 * 365)`) is reported as a long-lived token
+  ([#178](https://github.com/FarukValjevac/pq-readiness/issues/178)).
+
 ## 7. Threats to validity
 
 - **Single vantage point.** One handshake from one network; CDNs and load balancers can answer differently by region
