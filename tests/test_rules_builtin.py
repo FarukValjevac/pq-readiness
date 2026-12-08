@@ -48,6 +48,19 @@ CASES: list[tuple[str, str, str, str]] = [
     ),
     (
         "token-long-lifetime",
+        "auth.py",
+        "REFRESH_TOKEN_EXPIRY = datetime.timedelta(days=30)",
+        "CA_EXPIRY = datetime.timedelta(days=10 * 365)",
+    ),
+    (
+        "token-long-lifetime",
+        "auth.py",
+        "session_lifetime = timedelta(days=7)",
+        "CERT_EXPIRY = datetime.timedelta(days=199)",
+    ),
+    ("token-long-lifetime", "auth.py", "token_ttl = timedelta(weeks=2)", "CRL_EXPIRY = datetime.timedelta(days=7)"),
+    (
+        "token-long-lifetime",
         "Tokens.java",
         ".setExpiration(Date.from(now.plus(Duration.ofDays(30))))  // token",
         ".setExpiration(Date.from(now.plus(Duration.ofMinutes(15))))  // token",
