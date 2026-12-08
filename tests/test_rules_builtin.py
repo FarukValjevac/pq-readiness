@@ -14,6 +14,14 @@ CASES: list[tuple[str, str, str, str]] = [
     ("rsa-keygen", "keys.py", "rsa.generate_private_key(public_exponent=65537, key_size=2048)", "aes.encrypt(x)"),
     ("rsa-keygen", "Keys.java", 'KeyPairGenerator.getInstance("RSA")', 'KeyPairGenerator.getInstance("ML-DSA")'),
     ("ecdsa-keygen", "sign.ts", "generateKeyPairSync('ec', { namedCurve: 'P-256' })", "generateKeyPairSync('ed448')"),
+    ("rsa-keygen", "keys.rb", "key = OpenSSL::PKey::RSA.new(2048)", "key = OpenSSL::PKey.read(pem)"),
+    ("rsa-keygen", "keys.rb", "key = OpenSSL::PKey::RSA.generate(2048)", "digest = OpenSSL::Digest::SHA256.new"),
+    (
+        "ecdsa-keygen",
+        "keys.rb",
+        'ec = OpenSSL::PKey::EC.generate("prime256v1")',
+        'ed = OpenSSL::PKey.generate_key("ED25519")',
+    ),
     ("ecdh-dh-key-exchange", "kex.js", "const ecdh = crypto.createECDH('prime256v1')", "crypto.createHash('sha256')"),
     ("ecdh-dh-key-exchange", "Kex.cs", "using var ecdh = ECDiffieHellman.Create();", "MLKem.GenerateKey()"),
     (
