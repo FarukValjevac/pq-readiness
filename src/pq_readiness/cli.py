@@ -167,7 +167,8 @@ def check_repo(args: argparse.Namespace) -> int:
         print(f"    {f.snippet}")
         print(f"    fix: {f.rule.fix}")
         for d in upcoming_for_algorithm(f.rule.algorithm, date.today()):
-            print(f"    deadline: {d.date.isoformat()} ({d.status}) {d.title}")
+            verified = f"verified on {d.last_verified.isoformat()}"
+            print(f"    deadline: {d.date.isoformat()} ({d.status}, {verified}) {d.title}")
     if findings:
         print("\nCrypto agility:")
         for indicator in agility.indicators(findings):
@@ -196,7 +197,8 @@ def check_repo(args: argparse.Namespace) -> int:
         if k.leak:
             print(f"    fix: {LEAK_FIX}")
         for d in upcoming_for_key(k.algorithm, k.detail, date.today()):
-            print(f"    deadline: {d.date.isoformat()} ({d.status}) {d.title}")
+            verified = f"verified on {d.last_verified.isoformat()}"
+            print(f"    deadline: {d.date.isoformat()} ({d.status}, {verified}) {d.title}")
     leaks = [k for k in keys if k.leak]
     action = [lib for lib in libraries if lib.needs_action]
     name = path.resolve().name or "repo"
