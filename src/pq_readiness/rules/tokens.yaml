@@ -10,8 +10,8 @@
     # expiresIn: '30d' / "7 days" / '48h' (jsonwebtoken, jose) and seconds from 100000 on
     - '\bexpiresIn\s*:\s*["''`](?:(?:[2-9]|[1-9]\d+)\s*(?:d|days?)|\d+\s*(?:w|weeks?|y|years?|months?)|(?:2[5-9]|[3-9]\d|[1-9]\d{2,})\s*(?:h|hrs?|hours?))["''`]'
     - '\bexpiresIn\s*:\s*[1-9]\d{5,}\b'
-    # Python: exp=… timedelta(days=30) on an expiry line
-    - '(?i)(?:exp|expir|lifetime|ttl).*timedelta\(\s*(?:days\s*=\s*(?:[2-9]|[1-9]\d+)|weeks\s*=\s*[1-9]|hours\s*=\s*(?:2[5-9]|[3-9]\d|[1-9]\d{2,}))'
+    # Python: exp=… timedelta(days=30) on an expiry line, not certificate or CRL validity (CA_EXPIRY, CERT_TTL)
+    - '(?i)^(?!.*(?:cert|crl|\bca_|\bca\b)).*(?:exp|expir|lifetime|ttl).*timedelta\(\s*(?:days\s*=\s*(?:[2-9]|[1-9]\d+)|weeks\s*=\s*[1-9]|hours\s*=\s*(?:2[5-9]|[3-9]\d|[1-9]\d{2,}))'
     # Java / Kotlin: Duration.ofDays(30), plusDays(30) on an expiry or token line
     - '(?i)(?:expir|lifetime|ttl|token).*(?:Duration\.ofDays\(\s*(?:[2-9]|[1-9]\d+)\s*\)|Duration\.ofHours\(\s*(?:2[5-9]|[3-9]\d|[1-9]\d{2,})\s*\)|\.plus(?:Days\(\s*(?:[2-9]|[1-9]\d+)\s*\)|Weeks\(|Months\(|Years\())'
     # C#: Expires = DateTime.UtcNow.AddDays(30)
