@@ -24,6 +24,8 @@ libraries:
     liboqs-python: {status: pq-library, note: "Open Quantum Safe bindings", source: "https://github.com/open-quantum-safe/liboqs-python"}
   packagist:
     firebase/php-jwt: {status: classical-only, note: "JWT with RSA, ECDSA, EdDSA and HMAC only", advice: "keep tokens short-lived, inventory the signing keys and move to ML-DSA tokens once the library supports them", source: "https://github.com/firebase/php-jwt#readme"}
+  rubygems:
+    jwt: {status: classical-only, note: "JWT with HMAC, RSA, RSA-PSS and ECDSA (EdDSA through jwt-eddsa) only", advice: "keep tokens short-lived, inventory the signing keys and move to ML-DSA tokens once the library supports them", source: "https://github.com/jwt/ruby-jwt#algorithms-and-usage"}
   maven:
     org.bouncycastle:bcprov-jdk18on: {status: pq-since, version: "1.79", note: "ML-KEM and ML-DSA providers", source: "https://github.com/bcgit/bc-java/tree/r1rv79/core/src/main/java/org/bouncycastle/pqc/crypto/mlkem"}
     org.bouncycastle:bcprov-jdk15on: {status: classical-only, note: "discontinued at 1.70, before ML-KEM; move to bcprov-jdk18on 1.79+", advice: "move to org.bouncycastle:bcprov-jdk18on 1.79+", source: "https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15on/"}

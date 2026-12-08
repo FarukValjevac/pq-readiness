@@ -29,6 +29,7 @@ def test_lockfiles() -> None:
         ("cargo", "rustls", "0.23.20", "upgrade"),
         ("cargo", "jsonwebtoken", "9.3.0", "classical-only"),
         ("packagist", "firebase/php-jwt", "6.10.1", "classical-only"),
+        ("rubygems", "jwt", "2.9.3", "classical-only"),
     }
 
 
