@@ -31,6 +31,8 @@ shows by when things must change and imports this repository's deadlines.
 - `src/pq_readiness/libraries.py` + `libraries.yaml`, `runtimes.py` + `runtimes.yaml`: lockfiles and runtime
   versions against a hand-curated catalogue with sources.
 - `src/pq_readiness/deadlines.py` + `deadlines.yaml`: published deadlines. Shared with stackexpiry (see Traps).
+- `scripts/check_deadlines.py`: run monthly by `.github/workflows/deadlines-check.yml`; opens a `data` issue for
+  each deadline not verified for 90 days or whose source fails or redirects. Not part of the package.
 - `src/pq_readiness/agility.py`, `baseline.py`, `plan.py`: hard-coded vs configurable, accepted findings, the
   optional LLM migration plan.
 - `src/pq_readiness/cbom.py`, `sarif.py`, `output.py`: CycloneDX 1.6 CBOM, SARIF 2.1.0, where files are written.
