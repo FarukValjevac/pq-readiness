@@ -212,7 +212,9 @@ def check_repo(args: argparse.Namespace) -> int:
             target(args.out, args.sarif, f"{name}.sarif"), build_sarif(findings, libraries, keys, runtimes), "SARIF"
         )
     if args.json is not None:
-        items = joint.repo_items(str(path), findings, libraries, keys, runtimes, date.today())
+        items = joint.repo_items(
+            str(path), findings, libraries, keys, runtimes, date.today(), joint.repository_name(path)
+        )
         write_json(target(args.out, args.json, f"{name}.json"), joint.document(items), "JSON")
     if args.plan is not None:
         plan_file = target(args.out, args.plan, f"{name}-plan.md")
