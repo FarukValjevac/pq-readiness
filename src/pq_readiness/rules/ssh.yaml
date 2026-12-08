@@ -5,7 +5,7 @@
   severity: medium
   patterns:
     - '^(ssh-rsa|ssh-dss|ssh-ed25519|ecdsa-sha2-nistp\d+) AAAA'
-    - '^-----BEGIN (RSA|EC|DSA|OPENSSH) PRIVATE KEY-----'
+    - '^-----BEGIN OPENSSH PRIVATE KEY-----'
   fix: Prefer the hybrid key exchange mlkem768x25519-sha256 (OpenSSH 10) and keep host and user keys rotated. A private key in a repository is a leak; remove and rotate it.
 - id: ssh-kex-classical
   title: SSH key exchange without a post-quantum hybrid
