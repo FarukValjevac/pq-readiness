@@ -140,7 +140,9 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
 
 1. A pull request sets the new `version` in `pyproject.toml`, adds the release to `CHANGELOG.md` and moves the
    README's Action example to the new tag.
-2. After the merge, the maintainer tags it: `git tag -a v1.4.0 -m v1.4.0 && git push origin v1.4.0`.
+2. After the merge, the maintainer tags that merge commit: `git switch main && git pull --ff-only`, check that
+   `grep '^version' pyproject.toml` shows the new version, then `git tag -a v1.4.0 -m v1.4.0 && git push origin v1.4.0`.
+   Never ask for or push the tag before the version pull request is merged.
 3. The tag starts `.github/workflows/release.yml`. It refuses a tag that differs from `version`, runs the tests,
    publishes to [PyPI](https://pypi.org/project/pq-readiness/) with trusted publishing (no token), then checks that
    `uvx pq-readiness` installs the new version on Linux, macOS and Windows.
@@ -149,7 +151,10 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
    If a release changes the dependencies, update the formula's `resource` blocks by hand in the tap.
 4. The maintainer creates the GitHub release: `gh release create v1.4.0 --generate-notes`.
 
-PyPI never accepts the same version twice. A fix after a release is a new version, never a moved tag.
+PyPI never accepts the same version twice. A fix after a release is a new version, never a moved tag. The one
+exception: if the workflow refused the tag because it differs from `version`, nothing was published. Then delete the
+GitHub release and the tag (`gh release delete v1.4.0 --yes`, `git push origin :refs/tags/v1.4.0`,
+`git tag -d v1.4.0`) and tag the merged version commit again.
 
 ## AI-assisted contributions
 

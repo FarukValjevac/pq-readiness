@@ -79,6 +79,9 @@ shows by when things must change and imports this repository's deadlines.
   (algorithm, size, file, line) leaves the scan.
 - **No network except the checked domains** and, with `--plan`, the configured model endpoint. No telemetry.
 - `docs/material/` is ignored by Git on purpose; do not add it.
+- **A release is two steps, in this order:** merge the version pull request (`pyproject.toml`, `uv.lock`,
+  `CHANGELOG.md`, README Action example), then ask the maintainer to tag that merge commit. Asking for the tag
+  first put v1.7.0 on a 1.6.0 commit; `release.yml` refused it and the tag had to be moved (CONTRIBUTING, Releases).
 - The README's Action example points to the latest release tag; change it only when releasing. Pushing a `v*`
   tag publishes to PyPI (`release.yml`). Never create or push a tag or a GitHub release: ask the maintainer to
   push it and wait (D21).
