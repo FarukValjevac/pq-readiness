@@ -22,6 +22,8 @@ libraries:
     paramiko: {status: pq-since, version: "5.0.1", note: "mlkem768x25519-sha256 SSH key exchange when cryptography exposes ML-KEM", source: "https://www.paramiko.org/changelog.html"}
     asyncssh: {status: pq-since, version: "2.24.0", note: "ML-KEM SSH key exchange through cryptography (earlier versions need liboqs)", source: "https://asyncssh.readthedocs.io/en/latest/changes.html"}
     liboqs-python: {status: pq-library, note: "Open Quantum Safe bindings", source: "https://github.com/open-quantum-safe/liboqs-python"}
+  packagist:
+    firebase/php-jwt: {status: classical-only, note: "JWT with RSA, ECDSA, EdDSA and HMAC only", advice: "keep tokens short-lived, inventory the signing keys and move to ML-DSA tokens once the library supports them", source: "https://github.com/firebase/php-jwt#readme"}
   maven:
     org.bouncycastle:bcprov-jdk18on: {status: pq-since, version: "1.79", note: "ML-KEM and ML-DSA providers", source: "https://github.com/bcgit/bc-java/tree/r1rv79/core/src/main/java/org/bouncycastle/pqc/crypto/mlkem"}
     org.bouncycastle:bcprov-jdk15on: {status: classical-only, note: "discontinued at 1.70, before ML-KEM; move to bcprov-jdk18on 1.79+", advice: "move to org.bouncycastle:bcprov-jdk18on 1.79+", source: "https://repo1.maven.org/maven2/org/bouncycastle/bcprov-jdk15on/"}

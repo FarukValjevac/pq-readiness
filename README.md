@@ -131,7 +131,7 @@ pq-readiness repo ~/code/my-app
 The result is printed and saved as `reports/my-app-report.md`: findings grouped by urgency (key exchange, long-lived
 keys, certificates, signatures, protocol settings), each with its fix, plus the crypto libraries from the lockfiles
 (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `uv.lock`, `poetry.lock`, `requirements*.txt`, `pom.xml`,
-`gradle.lockfile`, `packages.lock.json`, `go.mod`, `Cargo.lock`) and an
+`gradle.lockfile`, `packages.lock.json`, `go.mod`, `Cargo.lock`, `composer.lock`) and an
 inventory of the keys and certificates stored in the repository (PEM, DER, OpenSSH, JWK): kind, algorithm, size or
 curve, expiry and the deadlines that apply. Only the type of a key is reported, never its content; a private key is
 reported as a leak to remove and rotate.

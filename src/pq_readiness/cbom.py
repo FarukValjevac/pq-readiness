@@ -48,6 +48,7 @@ def _library(lib: Library) -> dict[str, Any]:
         "nuget": "nuget",
         "golang": "golang",
         "cargo": "cargo",
+        "packagist": "composer",
     }[lib.ecosystem]
     name = lib.name.replace(":", "/") if lib.ecosystem == "maven" else lib.name
     if lib.ecosystem == "npm" and name.startswith("@"):

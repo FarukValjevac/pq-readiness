@@ -1,0 +1,11 @@
+{
+    "_readme": ["This file locks the dependencies of your project to a known state"],
+    "content-hash": "0123456789abcdef0123456789abcdef",
+    "packages": [
+        {"name": "firebase/php-jwt", "version": "v6.10.1", "type": "library"},
+        {"name": "monolog/monolog", "version": "3.7.0", "type": "library"}
+    ],
+    "packages-dev": [
+        {"name": "phpunit/phpunit", "version": "11.4.3", "type": "library"}
+    ]
+}
