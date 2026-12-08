@@ -63,6 +63,10 @@ pq-readiness --help                               # all commands; pq-readiness r
 pq-readiness --version                            # the installed version
 ```
 
+To see both tools' results on one timeline, run pq-readiness and stackexpiry on a schedule and join them with
+`stackexpiry report`: stackexpiry's README has the
+[example workflow](https://github.com/FarukValjevac/stackexpiry#how-to-use) ("To keep the timeline current").
+
 ### 2. Check a website or API
 
 ```sh
