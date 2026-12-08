@@ -38,15 +38,16 @@ Install it the way you install other Python tools:
 
 | System | Command |
 | --- | --- |
+| macOS, Linux, with [Homebrew](https://brew.sh/) | `brew install FarukValjevac/tap/pq-readiness` |
 | macOS, Linux, Windows, with [uv](https://docs.astral.sh/uv/) | `uv tool install pq-readiness`, or run it without installing: `uvx pq-readiness` |
 | Any, with Python 3.15 and [pipx](https://pipx.pypa.io/) | `pipx install --python python3.15 pq-readiness` |
 | The newest unreleased version | `uv tool install git+https://github.com/FarukValjevac/pq-readiness` |
 
-Each release reaches [PyPI](https://pypi.org/project/pq-readiness/) right away. uv installs Python 3.15 by itself:
-it is the first Python whose `ssl` module can request and report TLS key-exchange groups.
+Each release reaches [PyPI](https://pypi.org/project/pq-readiness/) and the Homebrew tap right away. uv installs
+Python 3.15 by itself: it is the first Python whose `ssl` module can request and report TLS key-exchange groups.
 
-Update with `uv tool upgrade pq-readiness` or `pipx upgrade pq-readiness`. If your shell says `command not found`
-after installing with uv, run `uv tool update-shell` and open a new terminal.
+Update with `brew upgrade pq-readiness`, `uv tool upgrade pq-readiness` or `pipx upgrade pq-readiness`. If your
+shell says `command not found` after installing with uv, run `uv tool update-shell` and open a new terminal.
 
 Basic commands:
 
