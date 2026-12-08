@@ -121,6 +121,11 @@ def _packages(path: Path) -> Iterator[tuple[str, str, str]]:
         yield from _pnpm(text)
     elif name == "yarn.lock":
         yield from _yarn(text)
+    elif name == "composer.lock":
+        data = json.loads(text)
+        for package in (data.get("packages") or []) + (data.get("packages-dev") or []):
+            if isinstance(package, dict) and package.get("name"):
+                yield "packagist", str(package["name"]), str(package.get("version", "?")).removeprefix("v")
     elif name == "gradle.lockfile":
         for match in re.finditer(r"^([\w.\-]+):([\w.\-]+):([^=\s]+)=", text, re.M):
             yield "maven", f"{match[1]}:{match[2]}", match[3]

@@ -28,6 +28,7 @@ def test_lockfiles() -> None:
         ("golang", "github.com/golang-jwt/jwt/v5", "v5.2.1", "classical-only"),
         ("cargo", "rustls", "0.23.20", "upgrade"),
         ("cargo", "jsonwebtoken", "9.3.0", "classical-only"),
+        ("packagist", "firebase/php-jwt", "6.10.1", "classical-only"),
     }
 
 
