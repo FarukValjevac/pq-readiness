@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.6.0 (2026-12-08)
+
+Completes the minimum complete product (v1.0) planned with stackexpiry.
+
+- `repo --exclude GLOB` (repeatable) leaves paths out of a scan, for code rules, keys, libraries and runtimes alike;
+  the Action has an `exclude` input (one glob per line). Same option and input in stackexpiry.
+- Reports show when each deadline was last verified: "verified on YYYY-MM-DD" (contributed by Shubham Mohite).
+- Releases no longer hold the Homebrew update for GitHub's macOS runner; macOS is still checked.
+- Docs: the joint example workflow is linked from the README, and contributors finish a taken issue within 12 hours.
+
 ## 1.5.0 (2026-12-08)
 
 - With Homebrew: `brew install FarukValjevac/tap/pq-readiness` (macOS, Linux). Each release updates the formula.

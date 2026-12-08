@@ -47,9 +47,11 @@ repository, `docs/implementation-plan.md`.
 
 ## Current state
 
-Latest release: v1.4.0 (7 Dec 2026), on PyPI (`uvx pq-readiness`, checked on Linux, macOS and Windows), with
-`--json` and `--hosts-file` for the joint report. Open: PQ US-19 ([#121](https://github.com/FarukValjevac/pq-readiness/issues/121), outside contributors), and the
-stories for the minimum complete product below.
+Latest release: v1.6.0 (8 Dec 2026), on PyPI and in the Homebrew tap. With it, every pq-readiness item of the
+minimum complete product below is done: Homebrew, `--exclude` and the Action's `exclude` input, the `repository`
+field for the joint report, the monthly deadline check with "verified on" dates, and the test on three public
+repositories (`docs/approach.md`). stackexpiry's items are done in its v0.4.0. Open: PQ US-19
+([#121](https://github.com/FarukValjevac/pq-readiness/issues/121)), outside contributors and their good first issues.
 
 ## Minimum complete product (v1.0)
 
@@ -87,21 +89,9 @@ After v1.0, under "Later": cloud runtimes, API sunsets, the public report, OpenS
 
 ## Next stories, in order
 
-Each story has its sub-issues and acceptance criteria on GitHub.
-
-1. [PQ US-24](https://github.com/FarukValjevac/pq-readiness/issues/165) Minimum complete product (v1.0): this section, the README link to the joint example
-   workflow, and the release that completes v1.0. It closes last.
-2. [PQ US-18](https://github.com/FarukValjevac/pq-readiness/issues/154) Keep the deadlines fresh: a monthly check opens a `data` issue for each entry whose
-   `last_verified` is older than 90 days or whose source fails or redirects; reports show "verified on DATE".
-3. [PQ US-16](https://github.com/FarukValjevac/pq-readiness/issues/150) Install with Homebrew: `Formula/pq-readiness.rb` in
-   [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap), on `python@3.15`, updated by the
-   release workflow; stackexpiry hears about the tap change first (C5).
-4. [PQ US-21](https://github.com/FarukValjevac/pq-readiness/issues/157) Leave folders out of a scan: `--exclude` (#129, taken by a contributor) and an `exclude`
-   input for the Action, its name agreed with stackexpiry (C7).
-5. [PQ US-22](https://github.com/FarukValjevac/pq-readiness/issues/159) One name per repository in the joint report: agreed with stackexpiry through INTERFACES.md
-   (C4), then written by `repo --json`.
-6. [PQ US-23](https://github.com/FarukValjevac/pq-readiness/issues/162) Tested on three real repositories: false positives fixed or filed, results in
-   `docs/approach.md`.
+The minimum complete product is done ([PQ US-24](https://github.com/FarukValjevac/pq-readiness/issues/165) closes with the v1.6.0 release). Next are the good first
+issues collected in [PQ US-19](https://github.com/FarukValjevac/pq-readiness/issues/121), including the two false positives found in the three-repository test
+([#177](https://github.com/FarukValjevac/pq-readiness/issues/177), [#178](https://github.com/FarukValjevac/pq-readiness/issues/178)), and the items under "Later".
 
 ## Later
 

@@ -144,7 +144,8 @@ pq-readiness repo . --exclude tests/fixtures --exclude "**/vendor" --exclude "*.
 ```
 
 A pattern is matched against the path relative to the scanned folder, with `/` as separator; `*` and `**` also match
-`/`, and a pattern that matches a folder leaves out everything under it. Excluded files are skipped for the code
+`/`, and a pattern that matches a folder leaves out everything under it. `**/go.mod` needs a `/`, so it
+matches `api/go.mod` but not a `go.mod` at the top; use `go.mod` for that. Excluded files are skipped for the code
 rules, keys, libraries and runtimes alike.
 
 A **crypto agility** section shows how hard a swap would be, from the findings only and without a combined score:
@@ -236,7 +237,7 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: FarukValjevac/pq-readiness@v1.5.0
+- uses: FarukValjevac/pq-readiness@v1.6.0
   with:
     path: .
     baseline: .pq-readiness-baseline.json   # optional: only new findings fail
