@@ -221,7 +221,7 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: FarukValjevac/pq-readiness@v1.4.0
+- uses: FarukValjevac/pq-readiness@v1.5.0
   with:
     path: .
     baseline: .pq-readiness-baseline.json   # optional: only new findings fail
