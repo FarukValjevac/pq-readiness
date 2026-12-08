@@ -103,3 +103,7 @@ CONTRIBUTING.md, in the same words as in stackexpiry.
 agents. Every C4 item gets a `repository` field, the normalised git remote `origin` (`host/owner/repo`), instead of
 a changed `system`, so existing readers keep working and no `schema_version` change is needed. Format in
 INTERFACES.md, C4.
+
+**D24, 8 Dec 2026: A taken issue is finished within 12 hours.** Decided by Faruk, for both repositories. A pull
+request is due within 12 hours of the comment that takes an issue; without one, the issue is unassigned and free
+again, with a comment saying why. This adds a time limit to D18.
