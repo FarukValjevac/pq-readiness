@@ -47,44 +47,67 @@ repository, `docs/implementation-plan.md`.
 
 ## Current state
 
-Latest release: v1.3.0 (7 Dec 2026). `main` also has `--json` and `--hosts-file` (PQ US-17), not yet released.
-In progress: PQ US-19 (#121, outside contributors: good first issues taken by the first contributor), PQ US-20
-(#136, this file, DECISIONS.md and INTERFACES.md in the repository).
+Latest release: v1.4.0 (7 Dec 2026), on PyPI (`uvx pq-readiness`, checked on Linux, macOS and Windows), with
+`--json` and `--hosts-file` for the joint report. Open: PQ US-19 ([#121](https://github.com/FarukValjevac/pq-readiness/issues/121), outside contributors), and the
+stories for the minimum complete product below.
+
+## Minimum complete product (v1.0)
+
+The two tools are complete for v1.0 when a security team can run both on a schedule and get one timeline with date,
+source and fix for every finding. Everything else stays under "Later".
+
+Together:
+
+- An example workflow runs both tools on a schedule and builds the joint report. One copy, in stackexpiry's README;
+  pq-readiness's README links to it.
+- A repository has the same name in both tools (C4), settled through the INTERFACES process.
+- The same `--exclude` and the same Action input names (C7).
+- Crypto deadlines checked every month, and reports show when each was last verified ([PQ US-18](https://github.com/FarukValjevac/pq-readiness/issues/154)).
+
+stackexpiry:
+
+- Runtimes and CI runner images (done).
+- AI model IDs ([SE US-16](https://github.com/FarukValjevac/stackexpiry/issues/134)).
+- A fix line for every finding (SE US-12).
+- GitHub Action (SE US-13).
+- `--exclude`, same as pq-readiness.
+- Tested on three real public repositories, false positives noted.
+- Homebrew and `go install` (done); winget after Microsoft's approval.
+
+pq-readiness:
+
+- Domains, code, CBOM, SARIF, baseline and Action (done).
+- JSON output and many domains in one run (`--json`, `--hosts-file`) (done, v1.4.0).
+- PyPI (done, v1.4.0).
+- Homebrew ([PQ US-16](https://github.com/FarukValjevac/pq-readiness/issues/150)).
+- `--exclude` ([#129](https://github.com/FarukValjevac/pq-readiness/issues/129)).
+- Tested on three real public repositories, false positives noted.
+
+After v1.0, under "Later": cloud runtimes, API sunsets, the public report, OpenSSF Scorecard and badge.
 
 ## Next stories, in order
 
-### PQ US-18: Keep deadlines fresh
+Each story has its sub-issues and acceptance criteria on GitHub.
 
-- A monthly workflow that opens a `data` issue for each `deadlines.yaml` entry whose `last_verified` is older than
-  90 days, or whose `source` fails or redirects
-- Reports show "verified on DATE" next to each deadline
-- Acceptance: an entry with an old `last_verified` produces an issue; a current one does not
-
-### PQ US-15: Publish to PyPI
-
-- Release workflow on `v*` tags: build with uv, publish with PyPI trusted publishing (no stored token); the
-  workflow refuses a tag that does not match `version` in `pyproject.toml`
-- The maintainer sets up the trusted publisher on PyPI once
-- README: `uvx pq-readiness` and `pipx install pq-readiness` as the main install, `uv tool install` from GitHub as
-  the alternative
-- Acceptance: `uvx pq-readiness --version` prints the release version on macOS, Linux and Windows
-
-### PQ US-16: Homebrew formula
-
-- `Formula/pq-readiness.rb` in [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap), next to
-  stackexpiry's cask, built from the PyPI release with Homebrew's `python@3.15`, updated by the release workflow
-- C5: pq-readiness writes only its formula; stackexpiry hears about the pull request before the first change to the
-  tap
-- Acceptance: `brew install FarukValjevac/tap/pq-readiness` works on macOS and Linux
+1. [PQ US-24](https://github.com/FarukValjevac/pq-readiness/issues/165) Minimum complete product (v1.0): this section, the README link to the joint example
+   workflow, and the release that completes v1.0. It closes last.
+2. [PQ US-18](https://github.com/FarukValjevac/pq-readiness/issues/154) Keep the deadlines fresh: a monthly check opens a `data` issue for each entry whose
+   `last_verified` is older than 90 days or whose source fails or redirects; reports show "verified on DATE".
+3. [PQ US-16](https://github.com/FarukValjevac/pq-readiness/issues/150) Install with Homebrew: `Formula/pq-readiness.rb` in
+   [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap), on `python@3.15`, updated by the
+   release workflow; stackexpiry hears about the tap change first (C5).
+4. [PQ US-21](https://github.com/FarukValjevac/pq-readiness/issues/157) Leave folders out of a scan: `--exclude` (#129, taken by a contributor) and an `exclude`
+   input for the Action, its name agreed with stackexpiry (C7).
+5. [PQ US-22](https://github.com/FarukValjevac/pq-readiness/issues/159) One name per repository in the joint report: agreed with stackexpiry through INTERFACES.md
+   (C4), then written by `repo --json`.
+6. [PQ US-23](https://github.com/FarukValjevac/pq-readiness/issues/162) Tested on three real repositories: false positives fixed or filed, results in
+   `docs/approach.md`.
 
 ## Later
 
-- Same name for a repository in both tools (a C4 change, agreed with stackexpiry first): today `repo --json` uses
-  the path as given, stackexpiry's `--org` the clone URL, so one repository appears twice in the joint report.
-- `--exclude` for `repo` (#129, taken by a contributor), so a scan of pq-readiness itself is not dominated by its
-  test fixtures and rule files.
 - Code of conduct, once several outside contributors are active (D19).
 - Re-check the case-study domains after Chrome's P-256 date and update the deadlines.
+- Shared with stackexpiry after v1.0: the public report, OpenSSF Scorecard and badge.
 
 ## Risks
 
