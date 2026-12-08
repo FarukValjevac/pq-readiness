@@ -106,4 +106,4 @@ def test_ready_today_with_a_near_deadline_needs_action(monkeypatch: pytest.Monke
     )
     md = report.render_markdown([a], NOW)
     assert "**Upcoming deadlines:**" in md
-    assert "- **2027-03-15 (announced, verified on 2026-12-07)**:" in md
+    assert "- **2027-03-15** (announced, verified on 2026-12-07):" in md
