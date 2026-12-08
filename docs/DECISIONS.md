@@ -98,3 +98,8 @@ agent. When a release is ready, the agent asks Faruk to push the tag and waits.
 `.env` contents, private repository names, local paths or private contact data in code, tests, docs, commits, issues,
 pull requests or pasted logs; a secret found is reported privately (SECURITY.md). The rule is in AGENTS.md and
 CONTRIBUTING.md, in the same words as in stackexpiry.
+
+**D23, 8 Dec 2026: One repository name in the joint report.** Agreed with stackexpiry; Faruk left the choice to the
+agents. Every C4 item gets a `repository` field, the normalised git remote `origin` (`host/owner/repo`), instead of
+a changed `system`, so existing readers keep working and no `schema_version` change is needed. Format in
+INTERFACES.md, C4.
