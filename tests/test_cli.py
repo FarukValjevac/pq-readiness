@@ -42,6 +42,8 @@ def test_repo_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
         and "2. Long-lived keys" in out
         and "fix: x" in out
         and "finding(s) in code" in out
+        and "deadline:" in out
+        and "verified on " in out
     )
 
 
