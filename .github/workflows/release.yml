@@ -73,3 +73,45 @@ jobs:
             sleep 30
           done
           exit 1
+
+  homebrew:
+    needs: verify
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update Formula/pq-readiness.rb in the tap
+        env:
+          TAG: ${{ github.ref_name }}
+          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+        run: |
+          version=${TAG#v}
+          read -r url sha < <(curl -fsS "https://pypi.org/pypi/pq-readiness/$version/json" \
+            | jq -r '.urls[] | select(.packagetype == "sdist") | "\(.url) \(.digests.sha256)"')
+          test -n "$url" && test -n "$sha"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$PACKAGES_TOKEN" | base64 -w0)"
+          git() { command git -c "http.https://github.com/.extraheader=$auth" "$@"; }
+          git clone --depth 1 https://github.com/FarukValjevac/homebrew-tap.git tap
+          cd tap
+          # Only the formula's own url and sha256 (the first of each); resources stay as they are.
+          awk -v url="$url" -v sha="$sha" '
+            !u && /^  url "/    { print "  url \"" url "\""; u = 1; next }
+            !s && /^  sha256 "/ { print "  sha256 \"" sha "\""; s = 1; next }
+            { print }' Formula/pq-readiness.rb > formula.tmp
+          mv formula.tmp Formula/pq-readiness.rb
+          if git diff --quiet; then
+            echo "Formula already at $version"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "chore: pq-readiness $version" -- Formula/pq-readiness.rb
+          for attempt in 1 2 3; do
+            git pull --rebase -q origin main && git push -q origin HEAD:main && exit 0
+            sleep 10
+          done
+          exit 1
+      - name: brew installs the new version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+          brew install FarukValjevac/tap/pq-readiness
+          pq-readiness --version | grep -F "${TAG#v}"
