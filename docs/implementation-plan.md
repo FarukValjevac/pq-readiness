@@ -47,7 +47,8 @@ repository, `docs/implementation-plan.md`.
 
 ## Current state
 
-Latest release: v1.6.0 (8 Dec 2026), on PyPI and in the Homebrew tap. With it, every pq-readiness item of the
+Latest release: v1.7.0 (8 Dec 2026), on PyPI and in the Homebrew tap, with Ruby and PHP support and two fewer
+false positives. Since v1.6.0, every pq-readiness item of the
 minimum complete product below is done: Homebrew, `--exclude` and the Action's `exclude` input, the `repository`
 field for the joint report, the monthly deadline check with "verified on" dates, and the test on three public
 repositories (`docs/approach.md`). stackexpiry's items are done in its v0.4.0. Open: PQ US-19
