@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 from .rules import Rule
@@ -20,10 +21,29 @@ class Finding:
     snippet: str
 
 
-def files(root: Path, binary: bool = False) -> Iterator[Path]:
-    """Files under root, skipping dependency and build folders, very large files and (unless asked) binaries."""
+def excluded(rel: str, patterns: Sequence[str]) -> bool:
+    """Whether a path relative to the scanned folder, or a folder above it, matches an --exclude pattern.
+
+    Patterns are globs on the relative path with `/` as separator; `*` and `**` also match `/`, and a pattern that
+    matches a folder excludes everything under it.
+    """
+    parts = rel.split("/")
+    prefixes = ["/".join(parts[:end]) for end in range(1, len(parts) + 1)]
+    return any(fnmatchcase(prefix, pattern) for pattern in patterns for prefix in prefixes)
+
+
+def normalise_patterns(patterns: Sequence[str]) -> list[str]:
+    return [p.strip().removeprefix("./").rstrip("/") for p in patterns if p.strip().removeprefix("./").rstrip("/")]
+
+
+def files(root: Path, binary: bool = False, exclude: Sequence[str] = ()) -> Iterator[Path]:
+    """Files under root, skipping dependency and build folders, excluded paths, very large files and binaries."""
+    patterns = normalise_patterns(exclude)
     for path in sorted(root.rglob("*")):
-        if any(part in SKIP_DIRS for part in path.relative_to(root).parts) or not path.is_file():
+        rel = path.relative_to(root)
+        if any(part in SKIP_DIRS for part in rel.parts) or not path.is_file():
+            continue
+        if patterns and excluded(rel.as_posix(), patterns):
             continue
         if path.stat().st_size > MAX_BYTES:
             continue
@@ -34,9 +54,9 @@ def files(root: Path, binary: bool = False) -> Iterator[Path]:
         yield path
 
 
-def scan(root: Path, rules: list[Rule]) -> list[Finding]:
+def scan(root: Path, rules: list[Rule], exclude: Sequence[str] = ()) -> list[Finding]:
     findings: list[Finding] = []
-    for path in files(root):
+    for path in files(root, exclude=exclude):
         active = [r for r in rules if r.applies_to(path)]
         if not active:
             continue
