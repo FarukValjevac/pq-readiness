@@ -136,6 +136,17 @@ inventory of the keys and certificates stored in the repository (PEM, DER, OpenS
 curve, expiry and the deadlines that apply. Only the type of a key is reported, never its content; a private key is
 reported as a leak to remove and rotate.
 
+Dependency and build folders (`node_modules`, `.venv`, `dist`, `target` and similar) are skipped. To leave out more,
+such as test fixtures or vendored code, add `--exclude` once per pattern:
+
+```sh
+pq-readiness repo . --exclude tests/fixtures --exclude "**/vendor" --exclude "*.pem"
+```
+
+A pattern is matched against the path relative to the scanned folder, with `/` as separator; `*` and `**` also match
+`/`, and a pattern that matches a folder leaves out everything under it. Excluded files are skipped for the code
+rules, keys, libraries and runtimes alike.
+
 A **crypto agility** section shows how hard a swap would be, from the findings only and without a combined score:
 the share of hard-coded uses (algorithm named in the code) versus configurable ones (read from configuration or set
 in a configuration file), how many files and algorithms a swap touches, and whether TLS and SSH settings offer a

@@ -64,6 +64,13 @@ def build_parser() -> argparse.ArgumentParser:
     repo = commands.add_parser("repo", help="find cryptography and crypto libraries in a codebase")
     repo.add_argument("path", nargs="?", default=".", type=Path, help="folder to scan (default: current folder)")
     repo.add_argument("--rules", type=Path, action="append", default=[], metavar="FILE", help="extra rule file")
+    repo.add_argument(
+        "--exclude",
+        action="append",
+        default=[],
+        metavar="GLOB",
+        help="leave out paths matching GLOB, relative to the scanned folder (repeatable), e.g. 'tests/fixtures'",
+    )
     _outputs(repo)
     repo.add_argument(
         "--sarif", nargs="?", const="", metavar="FILE", help="also write SARIF 2.1.0 for GitHub code scanning"
@@ -157,7 +164,7 @@ def check_repo(args: argparse.Namespace) -> int:
     if not path.is_dir():
         print(f"{path} is not a folder", file=sys.stderr)
         return 2
-    findings = rank(scan(path, load_rules(args.rules)))
+    findings = rank(scan(path, load_rules(args.rules), args.exclude))
     section = ""
     for f in findings:
         if f.rule.category != section:
@@ -173,14 +180,14 @@ def check_repo(args: argparse.Namespace) -> int:
         for indicator in agility.indicators(findings):
             print(f"  {indicator.name}: {indicator.value}")
             print(f"    {indicator.meaning} Next: {indicator.next_step}")
-    libraries = find_libraries(path)
+    libraries = find_libraries(path, args.exclude)
     if libraries:
         print("\nCrypto libraries:")
     for lib in libraries:
         print(f"  {lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}  ({lib.file}) {lib.note}")
         if lib.needs_action:
             print(f"         action: {lib.action}  source: {lib.source}")
-    runtimes = find_runtimes(path)
+    runtimes = find_runtimes(path, args.exclude)
     if runtimes:
         print("\nRuntimes:")
     for r in runtimes:
@@ -188,7 +195,7 @@ def check_repo(args: argparse.Namespace) -> int:
         if r.needs_action:
             print(f"    action: {r.action}  source: {r.source}")
     old = [r for r in runtimes if r.needs_action]
-    keys = find_keys(path)
+    keys = find_keys(path, args.exclude)
     if keys:
         print("\nKeys and certificates in the repository:")
     for k in keys:
