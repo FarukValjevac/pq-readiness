@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0 (2026-12-08)
+
+- Ruby and PHP: RSA and EC key generation in `*.rb` (`OpenSSL::PKey`) and `*.php` (`openssl_pkey_new`, phpseclib)
+  files, and the lockfiles `Gemfile.lock` and `composer.lock`, with `jwt` and `firebase/php-jwt` in the catalogue.
+- Fewer false positives: PEM private keys used for TLS are no longer also reported as SSH keys, and certificate or
+  CRL validity is no longer reported as a long-lived token. Both were found by testing on public repositories.
+
 ## 1.6.0 (2026-12-08)
 
 Completes the minimum complete product (v1.0) planned with stackexpiry.
