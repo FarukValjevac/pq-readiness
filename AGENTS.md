@@ -56,6 +56,10 @@ shows by when things must change and imports this repository's deadlines.
   under 72 characters. One issue, one branch (`<issue>-<slug>`), one pull request with `Closes #<issue>`.
 - The README describes only what works today. Update it in the same pull request when behaviour, flags or
   environment variables change. Details: `CONTRIBUTING.md`.
+- Never expose a secret: no tokens, keys, passwords, `.env` contents, private repository names, local paths or
+  private contact data in code, tests, docs, commits, issues, pull requests or pasted logs. Test data uses made-up
+  values. If you find a secret, do not repeat it anywhere; report it privately as [SECURITY.md](SECURITY.md)
+  describes.
 
 ## Traps
 
