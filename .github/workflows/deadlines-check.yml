@@ -1,0 +1,43 @@
+name: Deadlines check
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deadlines-check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          python-version: "3.15"
+          enable-cache: false
+      - run: uv sync --locked
+      - name: Find stale entries and broken sources
+        run: uv run python scripts/check_deadlines.py > problems.jsonl
+      - name: Open one data issue per entry
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          while IFS= read -r line; do
+            id=$(jq -r .id <<<"$line")
+            title="Check deadline $id"
+            if gh issue list --state open --label data --search "\"$title\" in:title" --json title \
+                --jq '.[].title' | grep -Fxq "$title"; then
+              echo "Open issue exists: $title"
+              continue
+            fi
+            body=$(jq -r '"The deadline `\(.id)` (\(.title)) in `src/pq_readiness/deadlines.yaml` needs a look: \(.reason).\n\nCheck the date against its primary source, update `date`, `status` or `source` if they changed, and set `last_verified` to today. Opened by the monthly deadlines check."' <<<"$line")
+            gh issue create --title "$title" --label data --body "$body"
+          done < problems.jsonl
