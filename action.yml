@@ -16,6 +16,9 @@ inputs:
   baseline:
     description: Baseline file of accepted findings; only new findings fail
     default: ""
+  exclude:
+    description: Paths to leave out of the scan, one glob per line, relative to path (see --exclude in the README)
+    default: ""
   fail-on-findings:
     description: Fail the step when something needs action
     default: "true"
@@ -32,9 +35,17 @@ runs:
         SARIF_FILE: ${{ inputs.sarif-file }}
         FAIL: ${{ inputs.fail-on-findings }}
         BASELINE: ${{ inputs.baseline }}
+        EXCLUDE: ${{ inputs.exclude }}
       run: |
         set +e
-        uvx --from "$GITHUB_ACTION_PATH" pq-readiness repo "$SCAN_PATH" --sarif "$SARIF_FILE" ${BASELINE:+--baseline "$BASELINE"}
+        args=()
+        while IFS= read -r pattern; do
+          pattern="${pattern#"${pattern%%[![:space:]]*}"}"
+          pattern="${pattern%"${pattern##*[![:space:]]}"}"
+          [ -n "$pattern" ] && args+=(--exclude "$pattern")
+        done <<< "$EXCLUDE"
+        uvx --from "$GITHUB_ACTION_PATH" pq-readiness repo "$SCAN_PATH" --sarif "$SARIF_FILE" \
+          ${BASELINE:+--baseline "$BASELINE"} ${args[@]+"${args[@]}"}
         code=$?
         if [ "$code" -eq 1 ] && [ "$FAIL" != "true" ]; then code=0; fi
         exit "$code"

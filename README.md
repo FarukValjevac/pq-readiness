@@ -240,6 +240,8 @@ and every high-severity item must be covered; otherwise a coverage note is appen
   with:
     path: .
     baseline: .pq-readiness-baseline.json   # optional: only new findings fail
+    exclude: |                              # optional: paths to leave out, one glob per line
+      tests/fixtures
     upload-sarif: "true"                    # needs code scanning (public repos or GitHub Advanced Security)
 ```
 
