@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.0 (2026-12-08)
+
+- With Homebrew: `brew install FarukValjevac/tap/pq-readiness` (macOS, Linux). Each release updates the formula.
+- `--json` items carry `repository`, the git remote `origin` as `host/owner/repo`, so stackexpiry's joint report
+  lists a repository once (`docs/INTERFACES.md`, C4). `null` for domains and without `origin`.
+- A monthly check opens an issue for each deadline not verified for 90 days or whose source fails or redirects.
+- Docs: the minimum complete product (v1.0) in the implementation plan, the test on three public repositories in
+  `docs/approach.md`, and the rule never to expose a secret.
+
 ## 1.4.0 (2026-12-07)
 
 - On PyPI: run it with `uvx pq-readiness` or install it with `uv tool install pq-readiness` or
