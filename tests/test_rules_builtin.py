@@ -22,6 +22,20 @@ CASES: list[tuple[str, str, str, str]] = [
         'ec = OpenSSL::PKey::EC.generate("prime256v1")',
         'ed = OpenSSL::PKey.generate_key("ED25519")',
     ),
+    (
+        "rsa-keygen",
+        "keys.php",
+        '$key = openssl_pkey_new(["private_key_type" => OPENSSL_KEYTYPE_RSA, "private_key_bits" => 2048]);',
+        '$hash = hash("sha256", $data);',
+    ),
+    ("rsa-keygen", "keys.php", "$private = RSA::createKey(2048);", "$private = PublicKeyLoader::load($pem);"),
+    (
+        "ecdsa-keygen",
+        "keys.php",
+        '$ec = openssl_pkey_new(["private_key_type" => OPENSSL_KEYTYPE_EC, "curve_name" => "prime256v1"]);',
+        '$cfg = ["digest_alg" => "sha256"];',
+    ),
+    ("ecdsa-keygen", "keys.php", "$private = EC::createKey('secp256r1');", "$private = EC::loadPrivateKey($pem);"),
     ("ecdh-dh-key-exchange", "kex.js", "const ecdh = crypto.createECDH('prime256v1')", "crypto.createHash('sha256')"),
     ("ecdh-dh-key-exchange", "Kex.cs", "using var ecdh = ECDiffieHellman.Create();", "MLKem.GenerateKey()"),
     (
