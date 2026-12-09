@@ -39,6 +39,8 @@ def item(
     deadline_ids: list[str] | None = None,
     fix: str | None = None,
     verdict: str | None = None,
+    purl: str | None = None,
+    runtime_id: str | None = None,
 ) -> Item:
     return {
         "system": system,
@@ -52,6 +54,8 @@ def item(
         "deadline_ids": deadline_ids or [],
         "fix": fix or None,
         "status": status,
+        "purl": purl,
+        "runtime_id": runtime_id,
     }
 
 
@@ -99,6 +103,7 @@ def repo_items(
                 component=f"{lib.name} {lib.version}",
                 location=(lib.file, None),
                 fix=lib.action,
+                purl=lib.purl,
             )
         )
     for r in runtimes:
@@ -111,6 +116,7 @@ def repo_items(
                 component=f"{r.label} {r.version}",
                 location=(r.file, None),
                 fix=r.action,
+                runtime_id=r.name,
             )
         )
     for k in keys:
