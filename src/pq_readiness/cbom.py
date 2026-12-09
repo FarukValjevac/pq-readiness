@@ -41,25 +41,12 @@ def _algorithms(findings: list[Finding]) -> list[dict[str, Any]]:
 
 
 def _library(lib: Library) -> dict[str, Any]:
-    purl_type = {
-        "pypi": "pypi",
-        "npm": "npm",
-        "maven": "maven",
-        "nuget": "nuget",
-        "golang": "golang",
-        "cargo": "cargo",
-        "packagist": "composer",
-        "rubygems": "gem",
-    }[lib.ecosystem]
-    name = lib.name.replace(":", "/") if lib.ecosystem == "maven" else lib.name
-    if lib.ecosystem == "npm" and name.startswith("@"):
-        name = "%40" + name[1:]  # purl encodes the scope's @
     return {
         "type": "library",
         "bom-ref": f"lib/{lib.ecosystem}/{lib.name}@{lib.version}",
         "name": lib.name,
         "version": lib.version,
-        "purl": f"pkg:{purl_type}/{name}@{lib.version}",
+        "purl": lib.purl,
         "properties": [
             {"name": "pq-readiness:status", "value": lib.status},
             {"name": "pq-readiness:note", "value": lib.note},

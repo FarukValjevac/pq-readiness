@@ -37,7 +37,26 @@ class Library:
     def needs_action(self) -> bool:
         return self.status in ("classical-only", "upgrade")
 
+    @property
+    def purl(self) -> str:
+        """The package URL (`pkg:npm/jose@6.1.0`); without `@version` when the lockfile names no version."""
+        name = self.name.replace(":", "/") if self.ecosystem == "maven" else self.name
+        if self.ecosystem == "npm" and name.startswith("@"):
+            name = "%40" + name[1:]  # purl encodes the scope's @
+        version = "" if self.version in ("", "?") else f"@{self.version}"
+        return f"pkg:{PURL_TYPES[self.ecosystem]}/{name}{version}"
 
+
+PURL_TYPES = {
+    "pypi": "pypi",
+    "npm": "npm",
+    "maven": "maven",
+    "nuget": "nuget",
+    "golang": "golang",
+    "cargo": "cargo",
+    "packagist": "composer",
+    "rubygems": "gem",
+}
 STATUSES = ("classical-only", "pq-since", "pq-library")
 GENERIC = "Check the library's post-quantum roadmap or move to a library with ML-KEM / ML-DSA."
 

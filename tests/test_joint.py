@@ -8,7 +8,7 @@ from pq_readiness import cli, joint, report
 from pq_readiness.certs import CertificateInfo
 from pq_readiness.cli import main
 from pq_readiness.keys import KeyItem
-from pq_readiness.libraries import find_libraries
+from pq_readiness.libraries import Library, find_libraries
 from pq_readiness.report import assess, failed
 from pq_readiness.rules import load_rules
 from pq_readiness.runtimes import find_runtimes
@@ -29,6 +29,8 @@ FIELDS = [
     "deadline_ids",
     "fix",
     "status",
+    "purl",
+    "runtime_id",
 ]
 
 
@@ -60,6 +62,8 @@ def test_code_findings_need_action_and_carry_deadline_ids() -> None:
         "deadline_ids": ["nist-ir-8547-deprecated", "nist-ir-8547-disallowed"],
         "fix": rsa["fix"],
         "status": "needs-action",
+        "purl": None,
+        "runtime_id": None,
     }
     assert rsa["fix"]
 
@@ -73,6 +77,20 @@ def test_libraries_and_runtimes_say_whether_they_need_action() -> None:
         assert i["status"] in ("needs-action", "ok") and i["location"]["line"] is None and i["component"]
         assert (i["status"] == "needs-action") == (i["fix"] is not None)
     assert any(i["status"] == "needs-action" for i in items) and any(i["status"] == "ok" for i in items)
+    for i in items:
+        assert (i["purl"] is not None) == (i["check"] == "library")
+        assert (i["runtime_id"] is not None) == (i["check"] == "runtime")
+    purls = {i["purl"] for i in items}
+    assert {"pkg:composer/firebase/php-jwt@6.10.1", "pkg:gem/jwt@2.9.3"} <= purls
+    assert {i["runtime_id"] for i in items} - {None} <= {"go", "node", "java", "dotnet", "openssl"}
+
+
+def test_purl_leaves_out_an_unknown_version() -> None:
+    lib = Library("maven", "org.example:lib", "?", "pom.xml", "classical-only", "note")
+    assert lib.purl == "pkg:maven/org.example/lib"
+    assert Library("npm", "@noble/post-quantum", "0.5.0", "package-lock.json", "pq-library", "n").purl == (
+        "pkg:npm/%40noble/post-quantum@0.5.0"
+    )
 
 
 def test_keys_get_deadlines_and_private_keys_need_action() -> None:
