@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.8.0 (2026-12-09)
+
+- Joint report JSON: two new optional item fields for matching on stable ids. `purl` is the package URL of a
+  library (as in the CBOM), and `runtime_id` the runtime's endoflife.date id (`go`, `nodejs`, `dotnet`, `openssl`,
+  or `java`). Both are `null` on other items; `schema_version` stays 1.
+- CBOM: a library without a version in its lockfile gets a purl without `@?`.
+- README: link to the Action's GitHub Marketplace listing.
+
 ## 1.7.0 (2026-12-08)
 
 - Ruby and PHP: RSA and EC key generation in `*.rb` (`OpenSSL::PKey`) and `*.php` (`openssl_pkey_new`, phpseclib)

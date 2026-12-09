@@ -239,7 +239,7 @@ The Action is listed on the [GitHub Marketplace](https://github.com/marketplace/
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: FarukValjevac/pq-readiness@v1.7.0
+- uses: FarukValjevac/pq-readiness@v1.8.0
   with:
     path: .
     baseline: .pq-readiness-baseline.json   # optional: only new findings fail
