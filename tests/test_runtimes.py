@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from pq_readiness.runtimes import find_runtimes, table
+from pq_readiness.runtimes import Runtime, find_runtimes, table
 
 
 def found(tmp_path: Path, name: str, text: str) -> list[tuple[str, str, str, str]]:
@@ -128,6 +128,8 @@ def test_images_that_do_not_name_a_version_are_ignored(tmp_path: Path) -> None:
 
 def test_every_runtime_has_a_source_and_target() -> None:
     assert set(table()) == {"go", "node", "java", "dotnet", "openssl"}
+    ids = {name: Runtime(name, "1", "f", "ready", "1", "n", "s").id for name in table()}
+    assert ids == {"go": "go", "node": "nodejs", "java": "java", "dotnet": "dotnet", "openssl": "openssl"}
     assert all(info["source"].startswith("https://") and info["version"] and info["note"] for info in table().values())
 
 

@@ -39,6 +39,11 @@ class Runtime:
         return str(table()[self.name]["label"])
 
     @property
+    def id(self) -> str:
+        """The endoflife.date id where the runtime has a single product there, otherwise its key (`java`)."""
+        return str(table()[self.name].get("endoflife", self.name))
+
+    @property
     def action(self) -> str:
         return f"Upgrade {self.label} to {self.target} or newer: {self.note}." if self.needs_action else ""
 

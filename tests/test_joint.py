@@ -82,7 +82,7 @@ def test_libraries_and_runtimes_say_whether_they_need_action() -> None:
         assert (i["runtime_id"] is not None) == (i["check"] == "runtime")
     purls = {i["purl"] for i in items}
     assert {"pkg:composer/firebase/php-jwt@6.10.1", "pkg:gem/jwt@2.9.3"} <= purls
-    assert {i["runtime_id"] for i in items} - {None} <= {"go", "node", "java", "dotnet", "openssl"}
+    assert {i["runtime_id"] for i in items} - {None} <= {"go", "nodejs", "java", "dotnet", "openssl"}
 
 
 def test_purl_leaves_out_an_unknown_version() -> None:

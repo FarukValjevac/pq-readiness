@@ -116,7 +116,7 @@ def repo_items(
                 component=f"{r.label} {r.version}",
                 location=(r.file, None),
                 fix=r.action,
-                runtime_id=r.name,
+                runtime_id=r.id,
             )
         )
     for k in keys:
