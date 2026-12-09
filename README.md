@@ -235,6 +235,8 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 
 ### 7. In CI: GitHub Action
 
+The Action is listed on the [GitHub Marketplace](https://github.com/marketplace/actions/pq-readiness).
+
 ```yaml
 - uses: actions/checkout@v4
 - uses: FarukValjevac/pq-readiness@v1.7.0
