@@ -25,12 +25,14 @@ jobs:
           manifest-file: .release-please-manifest.json
       # A pull request opened or updated with GITHUB_TOKEN starts no workflows, but workflow_dispatch may be
       # started with it. The check runs attach to the branch's head commit, so the required checks pass there.
+      # The step's env is evaluated even when `if` skips it, so the JSON is read in the script, not with fromJSON.
       - name: Run the required checks on the release pull request
-        if: steps.release.outputs.pr
+        if: steps.release.outputs.pr != ''
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          BRANCH: ${{ fromJSON(steps.release.outputs.pr).headBranchName }}
+          PR: ${{ steps.release.outputs.pr }}
         run: |
-          gh workflow run ci.yml -R "$REPO" --ref "$BRANCH"
-          gh workflow run self-check.yml -R "$REPO" --ref "$BRANCH"
+          branch=$(jq -r '.headBranchName' <<<"$PR")
+          gh workflow run ci.yml -R "$REPO" --ref "$branch"
+          gh workflow run self-check.yml -R "$REPO" --ref "$branch"
