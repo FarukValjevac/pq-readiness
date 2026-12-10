@@ -111,3 +111,7 @@ again, with a comment saying why. This adds a time limit to D18.
 **D25, 10 Dec 2026: Pull requests are merged only with "Squash and merge".** Decided by Faruk, for both repositories.
 The repository settings allow no merge commits and no rebase merging; the squash commit takes the pull request title.
 This makes D12 a setting, not only a habit.
+
+**D26, 10 Dec 2026: `contributions welcome` marks every issue open to contributors.** Decided by Faruk, for both
+repositories. Every issue outside contributors can take carries `contributions welcome`, which welcomes everyone, also
+people who have contributed before; the small, easy ones also carry `good first issue`. This extends D17.
