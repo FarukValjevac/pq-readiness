@@ -6,6 +6,7 @@
       "package-name": "pq-readiness",
       "include-component-in-tag": false,
       "draft": true,
+      "force-tag-creation": true,
       "pull-request-title-pattern": "chore: release ${version}",
       "extra-files": [
         {

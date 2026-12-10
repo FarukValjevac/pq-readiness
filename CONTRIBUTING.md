@@ -151,18 +151,19 @@ Releases run from one pull request (D27), kept up to date by
 
 1. Every merged `feat:` or `fix:` pull request updates the open "chore: release x.y.z" pull request: the next
    `version` in `pyproject.toml` and `uv.lock`, the new section in `CHANGELOG.md` and the README's Action example
-   (between the `x-release-please` markers). `feat:` raises the minor version, `fix:` the patch version. A pull
-   request opened with `GITHUB_TOKEN` starts no workflows, so the same workflow starts the required checks
-   (`ci.yml`, `self-check.yml`) on the release branch.
+   (between the `x-release-please` markers). `feat:` raises the minor version, `fix:` the patch version. The same
+   workflow also starts the required checks (`ci.yml`, `self-check.yml`) on the release branch, so they never wait
+   for a workflow approval.
 2. The maintainer merges the release pull request. It needs no review and no workflow approval (D29): its
    required checks come from the release workflow, so held `pull_request` runs of `github-actions[bot]` can be
    ignored, and the maintainer merges with "Merge without waiting for requirements to be met" (the repository
-   admin's ruleset bypass). That merge is the go for the release: release-please creates a draft GitHub release
-   with the notes on the merge commit. It creates no tag.
+   admin's ruleset bypass). That merge is the go for the release: release-please creates the tag `vX.Y.Z` on the
+   merge commit and a draft GitHub release with the notes (D31). Without the tag, release-please would not find
+   the previous release and would list the whole history again.
 3. The maintainer opens the draft on GitHub, ticks "Publish this Action to the GitHub Marketplace" and publishes
-   it. Publishing creates the tag `vX.Y.Z` on the merge commit. Publish the draft before the next release pull
-   request is merged.
-4. The tag starts `.github/workflows/release.yml`. It refuses a tag that differs from `version`, runs the tests,
+   it.
+4. Publishing starts `.github/workflows/release.yml` (`release: published`; a tag created by a workflow starts no
+   workflow itself). It refuses a tag that differs from `version`, runs the tests,
    publishes to [PyPI](https://pypi.org/project/pq-readiness/) with trusted publishing (no token), then checks that
    `uvx pq-readiness` installs the new version on Linux, Windows and, when a runner is free, macOS (D28).
    Finally it sets the new version in `Formula/pq-readiness.rb` of
@@ -182,8 +183,10 @@ pull request's merge commit, so a tag cannot disagree with the version. `pq_read
 (`hatch-vcs`) was considered and not chosen: the Homebrew formula would need extra build dependencies, and
 release-please keeps the version in a file anyway.
 
-Agents never merge the release pull request, publish the draft or push a tag. The repository setting "Allow GitHub
-Actions to create and approve pull requests" must be on, or release-please cannot open its pull request.
+Agents never merge the release pull request, publish the draft or push a tag. If the release workflow did not start,
+run it by hand on the tag (Actions, Release, "Run workflow", use workflow from: the tag). The repository setting
+"Allow GitHub Actions to create and approve pull requests" must be on, or release-please cannot open its pull
+request.
 
 PyPI never accepts the same version twice. A fix after a release is a new version, never a moved tag. The one
 exception: if the workflow refused the tag because it differs from `version`, nothing was published. Then delete the

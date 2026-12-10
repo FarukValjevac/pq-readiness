@@ -1,7 +1,11 @@
 name: Release
+# Starts when the maintainer publishes the draft release that release-please created with its tag (D27). A tag
+# created with GITHUB_TOKEN starts no workflow, so the trigger is the release, not the tag push. Fallback: run it
+# by hand on a tag (Actions, "Run workflow", use workflow from: the tag).
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
