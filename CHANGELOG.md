@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.9.0 (2026-12-10)
+
+- Rust: RSA and EC key generation in `*.rs` files (`rsa`, `openssl` and `ring` crates) is now found by the key
+  rules.
+- Terminal output: section headings in bold when the output is a terminal. `--no-color` (or `NO_COLOR`) keeps it
+  plain; output to a pipe or a file stays plain text as before. The JSON report, exit codes and stderr lines are
+  unchanged.
+- An explicit output path in a folder that does not exist yet now creates the folder instead of failing.
+
 ## 1.8.0 (2026-12-09)
 
 - Joint report JSON: two new optional item fields for matching on stable ids. `purl` is the package URL of a
