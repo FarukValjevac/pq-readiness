@@ -128,3 +128,8 @@ failed, although every run that got a runner passed. Pull request CI here runs o
 waits for macOS. In `release.yml`, `verify-macos` stays, but nothing depends on it and it may fail or time out
 without failing the release; PyPI and Homebrew go ahead without it. Make it blocking again in
 `.github/workflows/release.yml` when GitHub's macOS runners start reliably again.
+
+**D29, 10 Dec 2026: Release pull requests need no review and no workflow approval.** Decided by Faruk, for both
+repositories. The release pull request is opened by github-actions[bot]; its required checks are started by the
+release workflow, and Faruk merges it with the repository admin's ruleset bypass. That merge is his go (D27). All
+other pull requests keep the review rules, and the workflow approval for first-time contributors stays on.

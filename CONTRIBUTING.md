@@ -151,8 +151,11 @@ Releases run from one pull request (D27), kept up to date by
    (between the `x-release-please` markers). `feat:` raises the minor version, `fix:` the patch version. A pull
    request opened with `GITHUB_TOKEN` starts no workflows, so the same workflow starts the required checks
    (`ci.yml`, `self-check.yml`) on the release branch.
-2. The maintainer reviews and merges the release pull request. That is the go for the release: release-please
-   creates a draft GitHub release with the notes on the merge commit. It creates no tag.
+2. The maintainer merges the release pull request. It needs no review and no workflow approval (D29): its
+   required checks come from the release workflow, so held `pull_request` runs of `github-actions[bot]` can be
+   ignored, and the maintainer merges with "Merge without waiting for requirements to be met" (the repository
+   admin's ruleset bypass). That merge is the go for the release: release-please creates a draft GitHub release
+   with the notes on the merge commit. It creates no tag.
 3. The maintainer opens the draft on GitHub, ticks "Publish this Action to the GitHub Marketplace" and publishes
    it. Publishing creates the tag `vX.Y.Z` on the merge commit. Publish the draft before the next release pull
    request is merged.
