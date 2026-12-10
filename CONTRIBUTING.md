@@ -153,14 +153,21 @@ Releases run from one pull request (D27), kept up to date by
    (`ci.yml`, `self-check.yml`) on the release branch.
 2. The maintainer reviews and merges the release pull request. That is the go for the release: release-please
    creates a draft GitHub release with the notes on the merge commit. It creates no tag.
-3. The maintainer opens the draft on GitHub and publishes it. Publishing creates the tag `vX.Y.Z` on the merge
-   commit. Publish the draft before the next release pull request is merged.
+3. The maintainer opens the draft on GitHub, ticks "Publish this Action to the GitHub Marketplace" and publishes
+   it. Publishing creates the tag `vX.Y.Z` on the merge commit. Publish the draft before the next release pull
+   request is merged.
 4. The tag starts `.github/workflows/release.yml`. It refuses a tag that differs from `version`, runs the tests,
    publishes to [PyPI](https://pypi.org/project/pq-readiness/) with trusted publishing (no token), then checks that
    `uvx pq-readiness` installs the new version on Linux, macOS and Windows.
    Finally it sets the new version in `Formula/pq-readiness.rb` of
    [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap) and checks `brew install` on Linux.
    If a release changes the dependencies, update the formula's `resource` blocks by hand in the tap.
+
+The Marketplace step stays manual: GitHub documents only the web flow
+([Publishing actions in GitHub Marketplace](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace)),
+there is no API for it, and publishing needs the maintainer's two-factor sign-in and accepted Marketplace terms, so a
+workflow cannot do it. A release published without the box ticked is on PyPI and Homebrew but not shown as the
+listing's latest version; edit the release and tick the box to fix that.
 
 The version has one source: `version` in `pyproject.toml`. Only the release pull request changes it, together with
 `uv.lock` and `.release-please-manifest.json` (a test checks that the three agree), and the tag is created on that
