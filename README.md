@@ -59,6 +59,7 @@ pq-readiness repo ~/my-project --cbom --sarif     # also a CycloneDX CBOM and al
 pq-readiness repo . --json                        # every result as JSON, for stackexpiry's joint report
 pq-readiness repo . --baseline baseline.json      # fail only on findings that are not in the baseline
 pq-readiness repo . --plan                        # also a migration plan from an LLM (optional)
+pq-readiness repo . --no-color                    # no colors or symbols (NO_COLOR does the same; pipes are always plain)
 pq-readiness --help                               # all commands; pq-readiness repo --help for the flags
 pq-readiness --version                            # the installed version
 ```
