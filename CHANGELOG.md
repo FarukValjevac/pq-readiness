@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.1](https://github.com/FarukValjevac/pq-readiness/compare/v1.9.0...v1.9.1) (2026-12-10)
+
+
+### Documentation
+
+* keep publishing to the Marketplace a manual step ([#249](https://github.com/FarukValjevac/pq-readiness/issues/249)) ([28e7a57](https://github.com/FarukValjevac/pq-readiness/commit/28e7a570fdbf3cc6b0a625affb9e959fa49828d0))
+
 ## 1.9.0 (2026-12-10)
 
 - Rust: RSA and EC key generation in `*.rs` files (`rsa`, `openssl` and `ring` crates) is now found by the key
