@@ -32,6 +32,7 @@ def target(folder: Path | None, explicit: str | None, default_name: str) -> Path
     """The path to write one output to; creates its folder with a self-ignoring `.gitignore` when it chooses it."""
     name = Path(explicit) if explicit else None
     if name and (folder is not None or name.is_absolute() or collection_folder() is None):
+        name.parent.mkdir(parents=True, exist_ok=True)
         return name
     base = folder or default_folder()
     base.mkdir(parents=True, exist_ok=True)
