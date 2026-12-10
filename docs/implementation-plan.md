@@ -47,12 +47,12 @@ repository, `docs/implementation-plan.md`.
 
 ## Current state
 
-Latest release: v1.9.0 (10 Dec 2026), on PyPI and in the Homebrew tap, with Rust key generation and `--no-color`.
-v1.8.0 added `purl` and `runtime_id` to the joint report JSON, v1.7.0 Ruby and PHP support. Since v1.6.0, every pq-readiness item of the
-minimum complete product below is done: Homebrew, `--exclude` and the Action's `exclude` input, the `repository`
-field for the joint report, the monthly deadline check with "verified on" dates, and the test on three public
-repositories (`docs/approach.md`). stackexpiry's items are done in its v0.4.0. Open: PQ US-19
-([#121](https://github.com/FarukValjevac/pq-readiness/issues/121)), outside contributors and their good first issues.
+Releases and what each one changed are in `CHANGELOG.md`; each is on PyPI and in the Homebrew tap. Since v1.6.0,
+every pq-readiness item of the minimum complete product below is done: Homebrew, `--exclude` and the Action's
+`exclude` input, the `repository` field for the joint report, the monthly deadline check with "verified on" dates,
+and the test on three public repositories (`docs/approach.md`). stackexpiry's items are done in its v0.4.0. Open: PQ
+US-19 ([#121](https://github.com/FarukValjevac/pq-readiness/issues/121)), outside contributors and their good first
+issues.
 
 ## Minimum complete product (v1.0)
 

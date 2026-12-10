@@ -90,9 +90,9 @@ dedicated address.
 the project should have the same context, so this file, INTERFACES.md and the implementation plan
 (`docs/implementation-plan.md`) are public. They hold no secrets, tokens, access details or private contact data.
 
-**D21, 7 Dec 2026: Only Faruk pushes release tags.** Decided by Faruk. A tag publishes a release (in pq-readiness,
-`release.yml` uploads it to PyPI, and a version can never be uploaded twice), so it is never automated or left to an
-agent. When a release is ready, the agent asks Faruk to push the tag and waits.
+**D21, 7 Dec 2026: Only Faruk pushes release tags.** Decided by Faruk; amended by D27. A tag publishes a release (in
+pq-readiness, `release.yml` uploads it to PyPI, and a version can never be uploaded twice), so it is never automated
+or left to an agent. When a release is ready, the agent asks Faruk to push the tag and waits.
 
 **D22, 8 Dec 2026: Never expose a secret.** Decided by Faruk, for both repositories. No tokens, keys, passwords,
 `.env` contents, private repository names, local paths or private contact data in code, tests, docs, commits, issues,
@@ -115,3 +115,9 @@ This makes D12 a setting, not only a habit.
 **D26, 10 Dec 2026: `contributions welcome` marks every issue open to contributors.** Decided by Faruk, for both
 repositories. Every issue outside contributors can take carries `contributions welcome`, which welcomes everyone, also
 people who have contributed before; the small, easy ones also carry `good first issue`. This extends D17.
+
+**D27, 10 Dec 2026: Merging the release pull request is the go for a release.** Decided by Faruk, for both
+repositories; amends D21. From the next release on, a release starts from the release pull request that
+release-please keeps up to date. Merging it is Faruk's go: it creates a draft release with the notes, and Faruk
+publishes the draft, which creates the tag and lists the Action on the Marketplace. The tag is never pushed by an
+agent.

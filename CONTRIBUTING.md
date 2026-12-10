@@ -143,23 +143,32 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
 
 ## Releases
 
-1. A pull request sets the new `version` in `pyproject.toml`, adds the release to `CHANGELOG.md` and moves the
-   README's Action example to the new tag.
-2. After the merge, the maintainer tags that merge commit: `git switch main && git pull --ff-only`, check that
-   `grep '^version' pyproject.toml` shows the new version, then `git tag -a v1.4.0 -m v1.4.0 && git push origin v1.4.0`.
-   Never ask for or push the tag before the version pull request is merged.
-3. The tag starts `.github/workflows/release.yml`. It refuses a tag that differs from `version`, runs the tests,
+Releases run from one pull request (D27), kept up to date by
+[release-please](https://github.com/googleapis/release-please) in `.github/workflows/release-please.yml`:
+
+1. Every merged `feat:` or `fix:` pull request updates the open "chore: release x.y.z" pull request: the next
+   `version` in `pyproject.toml` and `uv.lock`, the new section in `CHANGELOG.md` and the README's Action example
+   (between the `x-release-please` markers). `feat:` raises the minor version, `fix:` the patch version. A pull
+   request opened with `GITHUB_TOKEN` starts no workflows, so the same workflow starts the required checks
+   (`ci.yml`, `self-check.yml`) on the release branch.
+2. The maintainer reviews and merges the release pull request. That is the go for the release: release-please
+   creates a draft GitHub release with the notes on the merge commit. It creates no tag.
+3. The maintainer opens the draft on GitHub and publishes it. Publishing creates the tag `vX.Y.Z` on the merge
+   commit. Publish the draft before the next release pull request is merged.
+4. The tag starts `.github/workflows/release.yml`. It refuses a tag that differs from `version`, runs the tests,
    publishes to [PyPI](https://pypi.org/project/pq-readiness/) with trusted publishing (no token), then checks that
    `uvx pq-readiness` installs the new version on Linux, macOS and Windows.
    Finally it sets the new version in `Formula/pq-readiness.rb` of
    [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap) and checks `brew install` on Linux.
    If a release changes the dependencies, update the formula's `resource` blocks by hand in the tap.
-4. The maintainer creates the GitHub release: `gh release create v1.4.0 --generate-notes`.
+
+Agents never merge the release pull request, publish the draft or push a tag. The repository setting "Allow GitHub
+Actions to create and approve pull requests" must be on, or release-please cannot open its pull request.
 
 PyPI never accepts the same version twice. A fix after a release is a new version, never a moved tag. The one
 exception: if the workflow refused the tag because it differs from `version`, nothing was published. Then delete the
 GitHub release and the tag (`gh release delete v1.4.0 --yes`, `git push origin :refs/tags/v1.4.0`,
-`git tag -d v1.4.0`) and tag the merged version commit again.
+`git tag -d v1.4.0`) and publish the release again on the merged version commit.
 
 ## AI-assisted contributions
 

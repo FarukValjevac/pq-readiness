@@ -238,6 +238,7 @@ and every high-severity item must be covered; otherwise a coverage note is appen
 
 The Action is listed on the [GitHub Marketplace](https://github.com/marketplace/actions/pq-readiness).
 
+<!-- x-release-please-start-version -->
 ```yaml
 - uses: actions/checkout@v4
 - uses: FarukValjevac/pq-readiness@v1.9.0
@@ -248,6 +249,7 @@ The Action is listed on the [GitHub Marketplace](https://github.com/marketplace/
       tests/fixtures
     upload-sarif: "true"                    # needs code scanning (public repos or GitHub Advanced Security)
 ```
+<!-- x-release-please-end -->
 
 ### Exit codes
 
