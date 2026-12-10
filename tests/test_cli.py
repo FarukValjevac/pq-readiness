@@ -91,3 +91,18 @@ def test_version_comes_from_pyproject() -> None:
 
     pyproject = Path(__file__).parent.parent / "pyproject.toml"
     assert __version__ == tomllib.loads(pyproject.read_text())["project"]["version"]
+
+
+def test_release_please_writes_every_copy_of_the_version() -> None:
+    """pyproject.toml, uv.lock and release-please's manifest change together in the release pull request (D27)."""
+    import json
+    import tomllib
+
+    root = Path(__file__).parent.parent
+    manifest = root / ".release-please-manifest.json"
+    if not manifest.exists():  # the sdist has no release-please files
+        pytest.skip("no release-please manifest")
+    version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+    lock = tomllib.loads((root / "uv.lock").read_text())
+    locked = next(p["version"] for p in lock["package"] if p["name"] == "pq-readiness")
+    assert json.loads(manifest.read_text())["."] == version == locked

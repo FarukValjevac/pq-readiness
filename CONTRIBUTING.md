@@ -162,6 +162,13 @@ Releases run from one pull request (D27), kept up to date by
    [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap) and checks `brew install` on Linux.
    If a release changes the dependencies, update the formula's `resource` blocks by hand in the tap.
 
+The version has one source: `version` in `pyproject.toml`. Only the release pull request changes it, together with
+`uv.lock` and `.release-please-manifest.json` (a test checks that the three agree), and the tag is created on that
+pull request's merge commit, so a tag cannot disagree with the version. `pq_readiness.__version__` and
+`pq-readiness --version` read the installed package's metadata. Taking the version from the tag at build time
+(`hatch-vcs`) was considered and not chosen: the Homebrew formula would need extra build dependencies, and
+release-please keeps the version in a file anyway.
+
 Agents never merge the release pull request, publish the draft or push a tag. The repository setting "Allow GitHub
 Actions to create and approve pull requests" must be on, or release-please cannot open its pull request.
 
