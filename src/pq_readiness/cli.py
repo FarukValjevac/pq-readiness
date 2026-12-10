@@ -14,7 +14,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
 
-from . import __version__, agility, baseline, joint, plan
+from . import __version__, agility, baseline, joint, plan, style
 from .cbom import build_cbom
 from .deadlines import upcoming_for_algorithm, upcoming_for_key
 from .keys import LEAK_FIX, find_keys
@@ -95,6 +95,9 @@ def _outputs(command: argparse.ArgumentParser) -> None:
     command.add_argument(
         "--json", nargs="?", const="", metavar="FILE", help="also write JSON for stackexpiry's joint report"
     )
+    command.add_argument(
+        "--no-color", action="store_true", help="no colors or symbols, also on a terminal (NO_COLOR does the same)"
+    )
 
 
 PARALLEL_PROBES = 8
@@ -153,6 +156,7 @@ def check_domains(args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    style.plain = args.no_color
     if args.command == "domain":
         return check_domains(args)
     return check_repo(args)
@@ -169,7 +173,7 @@ def check_repo(args: argparse.Namespace) -> int:
     for f in findings:
         if f.rule.category != section:
             section = f.rule.category
-            print(f"\n{URGENCY_LABEL[section]}")
+            print(f"\n{style.color(URGENCY_LABEL[section], 'bold')}")
         print(f"  {f.path}:{f.line}  [{f.rule.severity}] {f.rule.title} ({f.rule.algorithm}, {agility.label(f)})")
         print(f"    {f.snippet}")
         print(f"    fix: {f.rule.fix}")
