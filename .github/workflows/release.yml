@@ -74,10 +74,13 @@ jobs:
           done
           exit 1
 
-  # Separate from verify: GitHub's macOS runners are sometimes unavailable, and that must not block Homebrew.
+  # Separate from verify: GitHub's macOS runners are often unavailable, and that must not block or fail the
+  # release (D28). Nothing depends on this job.
   verify-macos:
     needs: publish
     runs-on: macos-latest
+    timeout-minutes: 20
+    continue-on-error: true
     steps:
       - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
         with:
