@@ -133,3 +133,9 @@ without failing the release; PyPI and Homebrew go ahead without it. Make it bloc
 repositories. The release pull request is opened by github-actions[bot]; its required checks are started by the
 release workflow, and Faruk merges it with the repository admin's ruleset bypass. That merge is his go (D27). All
 other pull requests keep the review rules, and the workflow approval for first-time contributors stays on.
+
+**D30, 10 Dec 2026: Pull requests merge by themselves when the required checks pass.** Decided by Faruk, for both
+repositories: "the usual PR merge process should be automated." Auto-merge is on and always squashes. Dependabot
+pull requests get auto-merge from a workflow; maintainer pull requests get it when they are opened, and pull requests
+from external contributors after the maintainer's review. The release pull request is the exception: merging it
+stays Faruk's go (D27).

@@ -136,6 +136,9 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
   approval needs a new approval.
 - Pull requests are merged only with "Squash and merge": one commit on `main` per pull request, titled with the
   pull request title. Merge commits and rebase merging are turned off.
+- Pull requests merge by themselves once the required checks pass (auto-merge, D30). Dependabot pull requests get
+  auto-merge from `.github/workflows/dependabot-auto-merge.yml`; an external contributor's pull request gets it
+  after the maintainer's review. The release pull request never does: merging it is the go for a release (D27).
 - Never expose a secret: no tokens, keys, passwords, `.env` contents, private repository names, local paths or
   private contact data in code, tests, docs, commits, issues, pull requests or pasted logs. Test data uses made-up
   values. If you find a secret, do not repeat it anywhere; report it privately as [SECURITY.md](SECURITY.md)
