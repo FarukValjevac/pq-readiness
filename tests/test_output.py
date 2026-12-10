@@ -57,3 +57,10 @@ def test_cli_collects_every_file_of_a_run(tmp_path: Path, monkeypatch: pytest.Mo
     day = tmp_path / "material" / date.today().isoformat()
     assert {p.name for p in day.iterdir()} == {".gitignore", "report.md", "app.cbom.json", "app.sarif"}
     assert not Path("reports").exists() and not Path("report.md").exists()
+
+
+def test_cli_creates_the_folder_of_an_explicit_json_path(tmp_path: Path) -> None:
+    (tmp_path / "app").mkdir()
+    main(["repo", str(tmp_path / "app"), "--json", "new-folder/repo.json"])
+    assert (tmp_path / "new-folder" / "repo.json").is_file()
+    assert not (tmp_path / "new-folder" / ".gitignore").exists()
