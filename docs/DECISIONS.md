@@ -121,3 +121,10 @@ repositories; amends D21. From the next release on, a release starts from the re
 release-please keeps up to date. Merging it is Faruk's go: it creates a draft release with the notes, and Faruk
 publishes the draft, which creates the tag and lists the Action on the Marketplace. The tag is never pushed by an
 agent.
+
+**D28, 10 Dec 2026: The macOS install check never blocks a release.** Decided by Faruk, for both repositories. GitHub's
+macOS runners were often not assigned: jobs waited about 15 minutes and were cancelled, which marked whole runs as
+failed, although every run that got a runner passed. Pull request CI here runs on Ubuntu only, so no required check
+waits for macOS. In `release.yml`, `verify-macos` stays, but nothing depends on it and it may fail or time out
+without failing the release; PyPI and Homebrew go ahead without it. Make it blocking again in
+`.github/workflows/release.yml` when GitHub's macOS runners start reliably again.

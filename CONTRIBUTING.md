@@ -158,7 +158,7 @@ Releases run from one pull request (D27), kept up to date by
    request is merged.
 4. The tag starts `.github/workflows/release.yml`. It refuses a tag that differs from `version`, runs the tests,
    publishes to [PyPI](https://pypi.org/project/pq-readiness/) with trusted publishing (no token), then checks that
-   `uvx pq-readiness` installs the new version on Linux, macOS and Windows.
+   `uvx pq-readiness` installs the new version on Linux, Windows and, when a runner is free, macOS (D28).
    Finally it sets the new version in `Formula/pq-readiness.rb` of
    [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap) and checks `brew install` on Linux.
    If a release changes the dependencies, update the formula's `resource` blocks by hand in the tap.
