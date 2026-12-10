@@ -131,6 +131,8 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
 - Update the README when the change is visible to users; it describes only what works today.
 - Every pull request needs green CI and the maintainer's approval before it can be merged. A push after the
   approval needs a new approval.
+- Pull requests are merged only with "Squash and merge": one commit on `main` per pull request, titled with the
+  pull request title. Merge commits and rebase merging are turned off.
 - Never expose a secret: no tokens, keys, passwords, `.env` contents, private repository names, local paths or
   private contact data in code, tests, docs, commits, issues, pull requests or pasted logs. Test data uses made-up
   values. If you find a secret, do not repeat it anywhere; report it privately as [SECURITY.md](SECURITY.md)

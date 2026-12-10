@@ -107,3 +107,7 @@ INTERFACES.md, C4.
 **D24, 8 Dec 2026: A taken issue is finished within 12 hours.** Decided by Faruk, for both repositories. A pull
 request is due within 12 hours of the comment that takes an issue; without one, the issue is unassigned and free
 again, with a comment saying why. This adds a time limit to D18.
+
+**D25, 10 Dec 2026: Pull requests are merged only with "Squash and merge".** Decided by Faruk, for both repositories.
+The repository settings allow no merge commits and no rebase merging; the squash commit takes the pull request title.
+This makes D12 a setting, not only a habit.
