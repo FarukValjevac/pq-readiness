@@ -3,6 +3,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch: # started on the release pull request by release-please.yml
 jobs:
   scan:
     runs-on: ubuntu-latest
