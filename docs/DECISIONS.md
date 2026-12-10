@@ -139,3 +139,9 @@ repositories: "the usual PR merge process should be automated." Auto-merge is on
 pull requests get auto-merge from a workflow; maintainer pull requests get it when they are opened, and pull requests
 from external contributors after the maintainer's review. The release pull request is the exception: merging it
 stays Faruk's go (D27).
+
+**D31, 10 Dec 2026: release-please creates the tag with the draft release.** Decided by Faruk, for both
+repositories; replaces the tag step of D27. A draft release has no tag until it is published, so release-please did
+not find the previous release and listed the whole history as new (release pull requests #253 and #258).
+Merging the release pull request now creates the tag and the draft release; Faruk publishes the draft, which starts
+the release workflow and lists the Action on the Marketplace. The tag is never pushed by an agent.
