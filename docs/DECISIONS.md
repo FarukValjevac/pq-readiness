@@ -132,7 +132,8 @@ without failing the release; PyPI and Homebrew go ahead without it. Make it bloc
 **D29, 10 Dec 2026: Release pull requests need no review and no workflow approval.** Decided by Faruk, for both
 repositories. The release pull request is opened by github-actions[bot]; its required checks are started by the
 release workflow, and Faruk merges it with the repository admin's ruleset bypass. That merge is his go (D27). All
-other pull requests keep the review rules, and the workflow approval for first-time contributors stays on.
+other pull requests keep the review rules, and the workflow approval for first-time contributors stays on (amended
+by D32).
 
 **D30, 10 Dec 2026: Pull requests merge by themselves when the required checks pass.** Decided by Faruk, for both
 repositories: "the usual PR merge process should be automated." Auto-merge is on and always squashes. Dependabot
@@ -145,3 +146,10 @@ repositories; replaces the tag step of D27. A draft release has no tag until it 
 not find the previous release and listed the whole history as new (release pull requests #253 and #258).
 Merging the release pull request now creates the tag and the draft release; Faruk publishes the draft, which starts
 the release workflow and lists the Action on the Marketplace. The tag is never pushed by an agent.
+
+**D32, 12 Dec 2026: CI on a first pull request runs without approval.** Decided by Faruk, for both repositories. A
+contributor's first pull request used to wait for the maintainer to approve its workflow runs, so a newcomer saw
+nothing happen until the maintainer was online. The required checks need no secrets, so the risk of running them is
+low. The setting "Approval for running fork pull request workflows from contributors" is "Require approval for
+first-time contributors who are new to GitHub": only accounts that are new to GitHub still wait. The maintainer still
+reviews every external pull request before it merges (D30).
