@@ -3,14 +3,14 @@
   algorithm: RSA
   category: signature
   severity: medium
-  files: ["*.py", "*.js", "*.ts", "*.java", "*.cs", "*.go", "*.kt", "*.rb", "*.php", "*.json", "*.yaml", "*.yml"]
-  patterns: ['["''](RS|PS)(256|384|512)["'']']
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.cs", "*.go", "*.kt", "*.rb", "*.php", "*.json", "*.yaml", "*.yml", "*.rs"]
+  patterns: ['["''](RS|PS)(256|384|512)["'']', '\b(SignatureAlgorithm|Algorithm)(\.|::)(RS|PS)(256|384|512)\b']
   fix: Keep tokens short-lived and plan a move to ML-DSA signatures once your JWT library supports them; inventory the signing keys now.
 - id: jwt-ecdsa
   title: JWT signed with ECDSA (ES256/ES384/ES512)
   algorithm: ECDSA
   category: signature
   severity: medium
-  files: ["*.py", "*.js", "*.ts", "*.java", "*.cs", "*.go", "*.kt", "*.rb", "*.php", "*.json", "*.yaml", "*.yml"]
-  patterns: ['["'']ES(256|384|512)["'']']
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.cs", "*.go", "*.kt", "*.rb", "*.php", "*.json", "*.yaml", "*.yml", "*.rs"]
+  patterns: ['["'']ES(256|384|512)["'']', '\b(SignatureAlgorithm|Algorithm)(\.|::)ES(256|384|512)\b']
   fix: Keep tokens short-lived and plan a move to ML-DSA signatures once your JWT library supports them; inventory the signing keys now.

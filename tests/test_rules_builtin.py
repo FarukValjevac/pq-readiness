@@ -11,6 +11,10 @@ RULES = {r.id: r for r in load_rules()}
 CASES: list[tuple[str, str, str, str]] = [
     # (rule id, file name, matching line, non-matching line)
     ("jwt-rsa", "auth.py", 'jwt.encode(p, key, algorithm="RS256")', 'algorithm="HS256"'),
+    ("jwt-rsa", "Auth.java", "SignatureAlgorithm.RS256", "Algorithm::HS256"),
+    ("jwt-rsa", "Auth.kt", "SignatureAlgorithm.RS256", "Algorithm::HS256"),
+    ("jwt-rsa", "auth.rs", "Algorithm::RS256", "Algorithm::HS256"),
+    ("jwt-rsa", "auth.rs", "Algorithm::PS256", "Algorithm::EdDSA"),
     ("rsa-keygen", "keys.py", "rsa.generate_private_key(public_exponent=65537, key_size=2048)", "aes.encrypt(x)"),
     ("rsa-keygen", "Keys.java", 'KeyPairGenerator.getInstance("RSA")', 'KeyPairGenerator.getInstance("ML-DSA")'),
     (
@@ -97,6 +101,11 @@ CASES: list[tuple[str, str, str, str]] = [
     ("ssh-classical-key", "deploy_key.pub", "ssh-ed25519 AAAAC3Nza user@host", "# ssh-ed25519 notes"),
     ("ssh-classical-key", "id_ed25519", "-----BEGIN OPENSSH PRIVATE KEY-----", "-----BEGIN RSA PRIVATE KEY-----"),
     ("jwt-ecdsa", "auth.ts", "sign(p, key, { algorithm: 'ES256' })", "algorithm: 'EDDSA'"),
+    ("jwt-ecdsa", "Auth.java", "SignatureAlgorithm.ES256", "Algorithm::HS256"),
+    ("jwt-ecdsa", "Auth.kt", "SignatureAlgorithm.ES256", "Algorithm::HS256"),
+    ("jwt-ecdsa", "auth.rs", "Algorithm::ES256", "Algorithm::HS256"),
+    ("jwt-ecdsa", "auth.rs", "Algorithm::ES384", "Algorithm::EdDSA"),
+    ("jwt-ecdsa", "auth.rs", "Algorithm::ES512", "Algorithm::HS256"),
     (
         "token-long-lifetime",
         "auth.js",
