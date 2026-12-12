@@ -1,5 +1,20 @@
 # Changelog
 
+## [1.10.1](https://github.com/FarukValjevac/pq-readiness/compare/v1.10.0...v1.10.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* find classical ssh-keygen in more file types ([#275](https://github.com/FarukValjevac/pq-readiness/issues/275)) ([a25a179](https://github.com/FarukValjevac/pq-readiness/commit/a25a179102e60f8d0abae71c554f41dd7c62ee93))
+* find legacy TLS in Java and Kotlin SSLContext ([#276](https://github.com/FarukValjevac/pq-readiness/issues/276)) ([8e02fdd](https://github.com/FarukValjevac/pq-readiness/commit/8e02fddc8b922640bd8cfbdb4331968167dfd967))
+
+
+### Documentation
+
+* explain built-in rule format ([#273](https://github.com/FarukValjevac/pq-readiness/issues/273)) ([801880b](https://github.com/FarukValjevac/pq-readiness/commit/801880b73c60592b578d508058bfb404293b7589))
+* merge pull requests without an approving review ([#272](https://github.com/FarukValjevac/pq-readiness/issues/272)) ([9cfe8f2](https://github.com/FarukValjevac/pq-readiness/commit/9cfe8f2c4f555373c0c32f50eb9061298a2ebb69)), closes [#270](https://github.com/FarukValjevac/pq-readiness/issues/270)
+* run CI on a first pull request without approval ([#269](https://github.com/FarukValjevac/pq-readiness/issues/269)) ([5f1bb63](https://github.com/FarukValjevac/pq-readiness/commit/5f1bb638faa4ad1a3c8e529e047b749de39f743f)), closes [#268](https://github.com/FarukValjevac/pq-readiness/issues/268)
+
 ## [1.10.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.9.0...v1.10.0) (2026-12-10)
 
 No changes to the tool. Releases are now prepared by one release pull request (release-please).
