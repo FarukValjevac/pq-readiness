@@ -122,14 +122,16 @@ release-please keeps up to date. Merging it is Faruk's go: it creates a draft re
 publishes the draft, which creates the tag and lists the Action on the Marketplace. The tag is never pushed by an
 agent.
 
-**D28, 10 Dec 2026: The macOS install check never blocks a release.** Decided by Faruk, for both repositories. GitHub's
+**D28, 10 Dec 2026: The macOS install check never blocks a release.** Extended by D34.
+Decided by Faruk, for both repositories. GitHub's
 macOS runners were often not assigned: jobs waited about 15 minutes and were cancelled, which marked whole runs as
 failed, although every run that got a runner passed. Pull request CI here runs on Ubuntu only, so no required check
 waits for macOS. In `release.yml`, `verify-macos` stays, but nothing depends on it and it may fail or time out
 without failing the release; PyPI and Homebrew go ahead without it. Make it blocking again in
 `.github/workflows/release.yml` when GitHub's macOS runners start reliably again.
 
-**D29, 10 Dec 2026: Release pull requests need no review and no workflow approval.** Decided by Faruk, for both
+**D29, 10 Dec 2026: Release pull requests need no review and no workflow approval.** Replaced by D33.
+Decided by Faruk, for both
 repositories. The release pull request is opened by github-actions[bot]; its required checks are started by the
 release workflow, and Faruk merges it with the repository admin's ruleset bypass. That merge is his go (D27). All
 other pull requests keep the review rules, and the workflow approval for first-time contributors stays on (amended
@@ -153,3 +155,16 @@ nothing happen until the maintainer was online. The required checks need no secr
 low. The setting "Approval for running fork pull request workflows from contributors" is "Require approval for
 first-time contributors who are new to GitHub": only accounts that are new to GitHub still wait. The maintainer still
 reviews every external pull request before it merges (D30).
+
+**D33, 12 Dec 2026: Pull requests need no approving review.** Decided by Faruk, for both repositories: "Only manual
+approval if not automated process but external contributor." The `main` ruleset still requires a pull request, the
+required checks and squash merging, but no approving review, no Code Owners review and no new approval after a push.
+Pull requests from the maintainer, Dependabot and release-please merge as soon as the required checks pass, with
+nothing to bypass; the release pull request still waits for Faruk's merge, which is the go for a release. The
+maintainer reviews every external contributor's pull request before turning on its auto-merge.
+
+**D34, 12 Dec 2026: No check waits for macOS runners.** Decided by Faruk, for both repositories. GitHub's macOS
+runners were often not assigned, so jobs waited about 15 minutes and were cancelled, which marked whole runs as
+failed although every run that got a runner passed. No required check runs on macOS, and a macOS job in a release
+may fail or time out without stopping the release. Make macOS blocking again when GitHub's macOS runners start
+reliably again.

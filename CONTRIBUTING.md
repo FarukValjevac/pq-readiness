@@ -132,8 +132,8 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
 - Use prefixed commit messages: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `ci:`, `chore:`.
 - Keep the code minimal. If the same result works with less code, prefer less code.
 - Update the README when the change is visible to users; it describes only what works today.
-- Every pull request needs green CI and the maintainer's approval before it can be merged. A push after the
-  approval needs a new approval.
+- Every pull request needs green CI before it can be merged; no approving review is required (D33). The
+  maintainer reviews pull requests from external contributors before they merge.
 - Pull requests are merged only with "Squash and merge": one commit on `main` per pull request, titled with the
   pull request title. Merge commits and rebase merging are turned off.
 - Pull requests merge by themselves once the required checks pass (auto-merge, D30). Dependabot pull requests get
@@ -154,12 +154,10 @@ Releases run from one pull request (D27), kept up to date by
    (between the `x-release-please` markers). `feat:` raises the minor version, `fix:` the patch version. The same
    workflow also starts the required checks (`ci.yml`, `self-check.yml`) on the release branch, so they never wait
    for a workflow approval.
-2. The maintainer merges the release pull request. It needs no review and no workflow approval (D29): its
-   required checks come from the release workflow, so held `pull_request` runs of `github-actions[bot]` can be
-   ignored, and the maintainer merges with "Merge without waiting for requirements to be met" (the repository
-   admin's ruleset bypass). That merge is the go for the release: release-please creates the tag `vX.Y.Z` on the
-   merge commit and a draft GitHub release with the notes (D31). Without the tag, release-please would not find
-   the previous release and would list the whole history again.
+2. The maintainer merges the release pull request once its required checks pass. It needs no review and no
+   workflow approval (D33), and it never merges by itself. That merge is the go for the release: release-please
+   creates the tag `vX.Y.Z` on the merge commit and a draft GitHub release with the notes (D31). Without the tag,
+   release-please would not find the previous release and would list the whole history again.
 3. The maintainer opens the draft on GitHub, ticks "Publish this Action to the GitHub Marketplace" and publishes
    it.
 4. Publishing starts `.github/workflows/release.yml` (`release: published`; a tag created by a workflow starts no
