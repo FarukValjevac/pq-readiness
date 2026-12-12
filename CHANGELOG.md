@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.3](https://github.com/FarukValjevac/pq-readiness/compare/v1.10.2...v1.10.3) (2026-12-12)
+
+
+### Bug Fixes
+
+* detect OpenSSL key generation in C and C++ ([#282](https://github.com/FarukValjevac/pq-readiness/issues/282)) ([bfb6683](https://github.com/FarukValjevac/pq-readiness/commit/bfb668371f9e3ac312de843946278a2911131e1a))
+
 ## [1.10.2](https://github.com/FarukValjevac/pq-readiness/compare/v1.10.1...v1.10.2) (2026-12-12)
 
 
