@@ -59,6 +59,18 @@ CASES: list[tuple[str, str, str, str]] = [
         "ssl_ecdh_curve X25519MLKEM768:X25519;",
     ),
     ("tls-legacy-protocol", "nginx.conf", "ssl_protocols TLSv1.2 TLSv1.3;", "ssl_protocols TLSv1.3;"),
+    (
+        "tls-legacy-protocol",
+        "Example.java",
+        'SSLContext.getInstance("TLSv1.2")',
+        'SSLContext.getInstance("TLSv1.3")',
+    ),
+    (
+        "tls-legacy-protocol",
+        "Example.kt",
+        'SSLContext.getInstance("TLSv1.1")',
+        'SSLContext.getInstance("TLS")',
+    ),
     ("ssh-classical-key", "deploy_key.pub", "ssh-ed25519 AAAAC3Nza user@host", "# ssh-ed25519 notes"),
     ("ssh-classical-key", "id_ed25519", "-----BEGIN OPENSSH PRIVATE KEY-----", "-----BEGIN RSA PRIVATE KEY-----"),
     ("jwt-ecdsa", "auth.ts", "sign(p, key, { algorithm: 'ES256' })", "algorithm: 'EDDSA'"),

@@ -1,5 +1,8 @@
 import io
+import sys
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import ANY, Mock
 
 import pytest
 
@@ -16,6 +19,8 @@ class Terminal(io.StringIO):
 def colors_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("NO_COLOR", raising=False)
     monkeypatch.setattr(style, "plain", False)
+    # The simulated terminal must not probe pytest's captured stdout.
+    monkeypatch.setattr(style, "_windows_ready", True)
 
 
 def test_styles_a_terminal() -> None:
@@ -28,6 +33,40 @@ def test_stays_plain_without_a_terminal() -> None:
     assert not style.enabled(io.StringIO())
     assert style.color("high", "high", io.StringIO()) == "high"
     assert style.symbol("action", io.StringIO()) == ""
+
+
+def test_stays_plain_without_windows_console(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(style, "_windows_terminal", lambda: False)
+    assert not style.enabled(Terminal())
+    assert style.color("high", "high", Terminal()) == "high"
+    assert style.symbol("ok", Terminal()) == ""
+
+
+@pytest.mark.parametrize(
+    ("read_mode", "enable_mode", "expected"),
+    [(False, True, False), (True, False, False), (True, True, True)],
+)
+def test_windows_console_setup(
+    monkeypatch: pytest.MonkeyPatch, read_mode: bool, enable_mode: bool, expected: bool
+) -> None:
+    import ctypes
+
+    kernel32 = Mock()
+    kernel32.GetStdHandle.return_value = 123
+    kernel32.GetConsoleMode.return_value = read_mode
+    kernel32.SetConsoleMode.return_value = enable_mode
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(ctypes, "windll", SimpleNamespace(kernel32=kernel32), raising=False)
+    monkeypatch.setattr(style, "_windows_ready", None)
+
+    assert style._windows_terminal() is expected
+    assert style._windows_terminal() is expected
+    kernel32.GetStdHandle.assert_called_once_with(-11)
+    kernel32.GetConsoleMode.assert_called_once_with(123, ANY)
+    if read_mode:
+        kernel32.SetConsoleMode.assert_called_once_with(123, 0x0004)
+    else:
+        kernel32.SetConsoleMode.assert_not_called()
 
 
 def test_stays_plain_with_no_color(monkeypatch: pytest.MonkeyPatch) -> None:
