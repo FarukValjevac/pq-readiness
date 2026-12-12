@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from pq_readiness.rules import RuleError, load_rules, parse_rules
+from pq_readiness.rules import _REQUIRED, RuleError, load_rules, parse_rules
 
 VALID = """
 - id: jwt-rs256
@@ -54,3 +54,10 @@ def test_duplicate_ids_across_files_are_rejected(tmp_path: Path) -> None:
 
 def test_builtin_rules_load() -> None:
     load_rules()  # an empty built-in set is fine at this point; later rules must stay valid
+
+
+def test_rules_readme_documents_required_fields() -> None:
+    readme = Path(__file__).resolve().parents[1] / "src" / "pq_readiness" / "rules" / "README.md"
+    content = readme.read_text(encoding="utf-8")
+    for key in _REQUIRED:
+        assert f"`{key}`" in content, f"Rules README is missing required field `{key}`"
