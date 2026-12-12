@@ -3,7 +3,7 @@
   algorithm: RSA
   category: key
   severity: high
-  files: ["*.py", "*.js", "*.ts", "*.java", "*.kt", "*.cs", "*.go", "*.rb", "*.php", "*.rs"]
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.kt", "*.cs", "*.go", "*.rb", "*.php", "*.rs", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp"]
   patterns:
     - 'rsa\.generate_private_key\('
     - 'RSA\.generate\('
@@ -17,13 +17,17 @@
     - '\bRSA::createKey\('
     - 'RsaPrivateKey::new\('
     - 'Rsa::generate\('
+    - '\bRSA_generate_key(?:_ex)?\s*\('
+    - '\bEVP_RSA_gen\s*\('
+    - '\bEVP_PKEY_CTX_new_id\s*\(\s*EVP_PKEY_RSA\b'
+    - '\bEVP_PKEY_CTX_new_from_name\s*\([^,]*,\s*"RSA"'
   fix: RSA is broken by a quantum computer. For key exchange or encryption move to ML-KEM (hybrid with X25519); for signatures plan ML-DSA.
 - id: ecdsa-keygen
   title: ECDSA / elliptic-curve key generation
   algorithm: ECDSA
   category: signature
   severity: high
-  files: ["*.py", "*.js", "*.ts", "*.java", "*.kt", "*.cs", "*.go", "*.rb", "*.php", "*.rs"]
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.kt", "*.cs", "*.go", "*.rb", "*.php", "*.rs", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp"]
   patterns:
     - 'ec\.generate_private_key\('
     - 'generateKeyPair(Sync)?\(\s*["'']ec["'']'
@@ -35,6 +39,9 @@
     - '\bEC::createKey\('
     - 'EcKey::generate\('
     - 'EcdsaKeyPair::generate_pkcs8\('
+    - '\bEC_KEY_generate_key\s*\('
+    - '\bEVP_EC_gen\s*\('
+    - '\bEVP_PKEY_CTX_new_id\s*\(\s*EVP_PKEY_EC\b'
   fix: ECDSA signatures are quantum-vulnerable. Plan a move to ML-DSA (FIPS 204), first for long-lived keys.
 - id: ecdh-dh-key-exchange
   title: Classical key exchange (ECDH, DH, X25519)

@@ -22,6 +22,7 @@ cryptography is used**, and most teams don't have one. pq-readiness builds it in
 
 1. **Domains**: does TLS negotiate a post-quantum key exchange? What does the certificate chain depend on?
 2. **Code**: where are RSA, ECDSA, ECDH, classical JWT algorithms and long-lived tokens, TLS settings, SSH settings and keys, and code-signing keys used?
+   The code scan also recognizes common OpenSSL RSA and elliptic-curve key generation calls in C and C++ source and headers.
 3. **Dependencies**: which crypto libraries are classical-only, and which versions add ML-KEM / ML-DSA?
 
 The method, the classification and its limits are described in [docs/approach.md](docs/approach.md).
