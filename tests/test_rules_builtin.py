@@ -157,6 +157,30 @@ CASES: list[tuple[str, str, str, str]] = [
         'ssh-keygen -t ed25519 -f deploy_key -N ""',
         "ssh-keygen -l -f deploy_key.pub",
     ),
+    (
+        "ssh-keygen-classical",
+        "setup.ps1",
+        "ssh-keygen -t rsa -b 4096 -f deploy",
+        "ssh-keygen -l -f key.pub",
+    ),
+    (
+        "ssh-keygen-classical",
+        "tasks.rb",
+        'system("ssh-keygen -t ed25519 -f key")',
+        "ssh-keygen -l -f key.pub",
+    ),
+    (
+        "ssh-keygen-classical",
+        "Rakefile",
+        'sh "ssh-keygen -t ecdsa -f deploy"',
+        "ssh-keygen -l -f key.pub",
+    ),
+    (
+        "ssh-keygen-classical",
+        "Justfile",
+        "ssh-keygen -t rsa -b 4096 -f deploy",
+        "ssh-keygen -l -f key.pub",
+    ),
     ("git-commit-signing", ".gitconfig", "    gpgsign = true", "    autocrlf = input"),
     (
         "git-commit-signing",

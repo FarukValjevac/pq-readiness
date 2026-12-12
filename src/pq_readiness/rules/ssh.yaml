@@ -32,7 +32,7 @@
   algorithm: SSH
   category: key
   severity: medium
-  files: ["*.sh", "*.bash", "*.zsh", "*.yml", "*.yaml", "Makefile", "Dockerfile", "*.py", "*.js", "*.ts", "*.go"]
+  files: ["*.sh", "*.bash", "*.zsh", "*.yml", "*.yaml", "Makefile", "Dockerfile", "*.py", "*.js", "*.ts", "*.go", "*.ps1", "*.rb", "Rakefile", "Justfile"]
   patterns:
     - '\bssh-keygen\b.*\s-t\s*["'']?(?:rsa|dsa|ecdsa|ed25519)\b'
   fix: The key is classical (RSA, ECDSA or Ed25519); record where it is used, keep it rotated, and plan its replacement once post-quantum SSH keys are available.
