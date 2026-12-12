@@ -112,20 +112,28 @@ jobs:
           TAG: ${{ github.ref_name }}
           PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
         run: |
+          eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
           version=${TAG#v}
           read -r url sha < <(curl -fsS "https://pypi.org/pypi/pq-readiness/$version/json" \
             | jq -r '.urls[] | select(.packagetype == "sdist") | "\(.url) \(.digests.sha256)"')
           test -n "$url" && test -n "$sha"
           auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$PACKAGES_TOKEN" | base64 -w0)"
           git() { command git -c "http.https://github.com/.extraheader=$auth" "$@"; }
-          git clone --depth 1 https://github.com/FarukValjevac/homebrew-tap.git tap
-          cd tap
-          # Only the formula's own url and sha256 (the first of each); resources stay as they are.
+          # Register the clone where Homebrew resolves the formula by its full name.
+          tap=$(brew --repository FarukValjevac/tap)
+          git clone --depth 1 https://github.com/FarukValjevac/homebrew-tap.git "$tap"
+          cd "$tap"
+          brew trust --formula FarukValjevac/tap/pq-readiness
+          # Update only the formula's own url and sha256 before resolving its resources.
           awk -v url="$url" -v sha="$sha" '
             !u && /^  url "/    { print "  url \"" url "\""; u = 1; next }
             !s && /^  sha256 "/ { print "  sha256 \"" sha "\""; s = 1; next }
             { print }' Formula/pq-readiness.rb > formula.tmp
           mv formula.tmp Formula/pq-readiness.rb
+          # cryptography and its dependencies come from Homebrew; pyyaml remains a resource.
+          # The main package was just published; keep the cooldown for its dependencies.
+          brew update-python-resources --version="$version" --exclude-packages=cryptography \
+            --ignore-main-package-cooldown FarukValjevac/tap/pq-readiness
           if git diff --quiet; then
             echo "Formula already at $version"
             exit 0

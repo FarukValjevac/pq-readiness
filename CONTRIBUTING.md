@@ -164,9 +164,10 @@ Releases run from one pull request (D27), kept up to date by
    workflow itself). It refuses a tag that differs from `version`, runs the tests,
    publishes to [PyPI](https://pypi.org/project/pq-readiness/) with trusted publishing (no token), then checks that
    `uvx pq-readiness` installs the new version on Linux, Windows and, when a runner is free, macOS (D28).
-   Finally it sets the new version in `Formula/pq-readiness.rb` of
-   [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap) and checks `brew install` on Linux.
-   If a release changes the dependencies, update the formula's `resource` blocks by hand in the tap.
+   Finally it updates `Formula/pq-readiness.rb` in
+   [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap), automatically regenerating its Python
+   `resource` blocks while excluding dependencies supplied by Homebrew formulae. It commits the formula only when
+   it changes, then verifies `brew install` and the installed version on Linux. No manual resource update is needed.
 
 The Marketplace step stays manual: GitHub documents only the web flow
 ([Publishing actions in GitHub Marketplace](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace)),
