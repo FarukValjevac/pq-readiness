@@ -90,4 +90,59 @@ def test_no_color_flag(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
 def test_repo_output_is_plain_in_a_pipe(capsys: pytest.CaptureFixture[str]) -> None:
     app = Path(__file__).parent / "fixtures" / "sample-app"
     main(["repo", str(app)])
-    assert "\033[" not in capsys.readouterr().out
+    output = capsys.readouterr().out
+    assert "\033[" not in output
+    assert "\nSummary\n" not in output
+
+
+@pytest.mark.parametrize("color_off", [None, "--no-color", "NO_COLOR"])
+def test_repo_terminal_summary(monkeypatch: pytest.MonkeyPatch, color_off: str | None) -> None:
+    app = Path(__file__).parent / "fixtures" / "sample-app"
+    terminal = Terminal()
+    monkeypatch.setattr(sys, "stdout", terminal)
+    args = ["repo", str(app)]
+    if color_off == "--no-color":
+        args.append(color_off)
+    elif color_off == "NO_COLOR":
+        monkeypatch.setenv(color_off, "1")
+
+    assert main(args) == 1
+    rule = "─" * 40
+    rows = [
+        "  Findings in code:      5 (2 high, 3 medium, 0 low)",
+        "  Libraries need action: 0",
+        "  Runtimes to upgrade:   0",
+        "  Keys and certificates: 0 (0 private leaks)",
+    ]
+    if color_off is None:
+        rows = [f"\033[1;31m{rows[0]}\033[0m", *(f"\033[32m{row}\033[0m" for row in rows[1:])]
+    final = "5 finding(s) in code, 0 of 0 crypto librar(ies) need action"
+    assert terminal.getvalue().splitlines()[-8:] == ["", rule, "Summary", *rows, final]
+
+
+def test_repo_summary_shows_library_and_runtime_actions(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fixtures = Path(__file__).parent / "fixtures" / "lockfiles"
+    (tmp_path / "requirements.txt").write_text((fixtures / "requirements.txt").read_text())
+    (tmp_path / ".nvmrc").write_text("v22.11.0\n")
+    terminal = Terminal()
+    monkeypatch.setattr(sys, "stdout", terminal)
+    assert main(["repo", str(tmp_path)]) == 1
+    summary = terminal.getvalue().split("\nSummary\n")[1]
+    assert "\033[33m  Libraries need action: 1\033[0m" in summary
+    assert "\033[33m  Runtimes to upgrade:   1\033[0m" in summary
+
+
+def test_repo_summary_keeps_baseline_messages(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    app = Path(__file__).parent / "fixtures" / "sample-app"
+    baseline = tmp_path / "baseline.json"
+    terminal = Terminal()
+    monkeypatch.setattr(sys, "stdout", terminal)
+
+    assert main(["repo", str(app), "--write-baseline", str(baseline)]) == 0
+    assert terminal.getvalue().count("\nSummary\n") == 1
+    assert terminal.getvalue().splitlines()[-1] == f"Baseline with 5 item(s) written to {baseline}"
+    terminal.seek(0)
+    terminal.truncate()
+    assert main(["repo", str(app), "--baseline", str(baseline)]) == 0
+    assert terminal.getvalue().count("\nSummary\n") == 1
+    assert terminal.getvalue().splitlines()[-1] == "0 new item(s) compared with the baseline"

@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections import Counter
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -24,7 +25,7 @@ from .report import Assessment, Verdict, assess, failed, render_markdown, render
 from .rules import load_rules
 from .runtimes import find_runtimes
 from .sarif import build_sarif
-from .scanner import URGENCY_LABEL, rank, scan
+from .scanner import URGENCY_LABEL, Finding, rank, scan
 from .tls import ProbeError, probe
 
 EXIT_CODES = {
@@ -162,6 +163,24 @@ def main(argv: Sequence[str] | None = None) -> int:
     return check_repo(args)
 
 
+def print_repo_summary(findings: Sequence[Finding], action: int, upgrades: int, keys: int, leaks: int) -> None:
+    """Summarize the current inventory without changing output redirected from the terminal."""
+    if not sys.stdout.isatty():
+        return
+    counts = Counter(f.rule.severity for f in findings)
+    severity = next((level for level in ("high", "medium", "low") if counts[level]), "ok")
+    by_severity = ", ".join(f"{counts[level]} {level}" for level in ("high", "medium", "low"))
+    rows = (
+        ("Findings in code:", f"{len(findings)} ({by_severity})", severity),
+        ("Libraries need action:", str(action), "medium" if action else "ok"),
+        ("Runtimes to upgrade:", str(upgrades), "medium" if upgrades else "ok"),
+        ("Keys and certificates:", f"{keys} ({leaks} private leaks)", "high" if leaks else "low" if keys else "ok"),
+    )
+    print("\n" + "─" * 40 + "\nSummary")
+    for label, count, kind in rows:
+        print(style.color(f"  {label:22} {count}", kind))
+
+
 def check_repo(args: argparse.Namespace) -> int:
     """Exit code 0 when nothing needs action, 1 otherwise."""
     path, known, write_baseline = args.path, args.baseline, args.write_baseline
@@ -244,6 +263,7 @@ def check_repo(args: argparse.Namespace) -> int:
     if write_baseline:
         baseline.write(write_baseline, findings, libraries, keys, runtimes)
         count = len(findings) + len(action) + len(leaks) + len(old)
+        print_repo_summary(findings, len(action), len(old), len(keys), len(leaks))
         print(f"Baseline with {count} item(s) written to {write_baseline}")
         return 0
     if known:
@@ -261,8 +281,10 @@ def check_repo(args: argparse.Namespace) -> int:
         for r in new_runtimes:
             print(f"NEW  {r.file}  {r.label} {r.version} (upgrade to {r.target})")
         total = len(new) + len(new_libs) + len(new_keys) + len(new_runtimes)
+        print_repo_summary(findings, len(action), len(old), len(keys), len(leaks))
         print(f"{total} new item(s) compared with the baseline")
         return 1 if total else 0
+    print_repo_summary(findings, len(action), len(old), len(keys), len(leaks))
     keys_note = f", {len(keys)} key(s) and certificate(s) stored ({len(leaks)} private)" if keys else ""
     runtimes_note = f", {len(old)} of {len(runtimes)} runtime(s) need an upgrade" if runtimes else ""
     print(

@@ -135,7 +135,8 @@ keys, certificates, signatures, protocol settings), each with its fix, plus the 
 `gradle.lockfile`, `packages.lock.json`, `go.mod`, `Cargo.lock`, `composer.lock`, `Gemfile.lock`) and an
 inventory of the keys and certificates stored in the repository (PEM, DER, OpenSSH, JWK): kind, algorithm, size or
 curve, expiry and the deadlines that apply. Only the type of a key is reported, never its content; a private key is
-reported as a leak to remove and rotate.
+reported as a leak to remove and rotate. In an interactive terminal, the scan ends with a summary of code findings
+by severity, libraries and runtimes needing action, and keys and leaks. Redirected output is unchanged.
 
 Dependency and build folders (`node_modules`, `.venv`, `dist`, `target` and similar) are skipped. To leave out more,
 such as test fixtures or vendored code, add `--exclude` once per pattern:
