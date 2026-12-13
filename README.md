@@ -22,7 +22,6 @@ cryptography is used**, and most teams don't have one. pq-readiness builds it in
 
 1. **Domains**: does TLS negotiate a post-quantum key exchange? What does the certificate chain depend on?
 2. **Code**: where are RSA, ECDSA, ECDH, classical JWT algorithms and long-lived tokens, TLS settings, SSH settings and keys, and code-signing keys used?
-   The code scan also recognizes common OpenSSL RSA and elliptic-curve key generation calls in C and C++ source and headers.
 3. **Dependencies**: which crypto libraries are classical-only, and which versions add ML-KEM / ML-DSA?
 
 The method, the classification and its limits are described in [docs/approach.md](docs/approach.md).
@@ -154,7 +153,6 @@ A **crypto agility** section shows how hard a swap would be, from the findings o
 the share of hard-coded uses (algorithm named in the code) versus configurable ones (read from configuration or set
 in a configuration file), how many files and algorithms a swap touches, and whether TLS and SSH settings offer a
 hybrid post-quantum exchange first with a classical fallback.
-The legacy TLS rule also flags TLS 1.0–1.2 constants in Ruby OpenSSL and PHP cURL and stream settings.
 
 Libraries and runtimes come with what to do: the version that adds ML-KEM / ML-DSA or the replacement, and the source
 it was checked against. Runtimes are read from `go.mod`, `.nvmrc`, `engines.node`, Maven and Gradle settings,
