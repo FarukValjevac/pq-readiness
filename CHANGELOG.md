@@ -1,5 +1,22 @@
 # Changelog
 
+## [1.11.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.10.3...v1.11.0) (2026-12-13)
+
+
+### Features
+
+* summarize repo scan results in the terminal ([#288](https://github.com/FarukValjevac/pq-readiness/issues/288)) ([95e7594](https://github.com/FarukValjevac/pq-readiness/commit/95e7594aed278b5818ec602c5c8fbd1b26bacc17))
+
+
+### Bug Fixes
+
+* find TLS 1.0 to 1.2 settings in Ruby and PHP ([#284](https://github.com/FarukValjevac/pq-readiness/issues/284)) ([3798c9a](https://github.com/FarukValjevac/pq-readiness/commit/3798c9aa5b54472fb8fdbb2f9973c3172cbc976e))
+
+
+### Documentation
+
+* remove the per-language lines from the README ([#287](https://github.com/FarukValjevac/pq-readiness/issues/287)) ([cda4864](https://github.com/FarukValjevac/pq-readiness/commit/cda48649f1aa73b6b5f540161ec395592de0bcd7)), closes [#286](https://github.com/FarukValjevac/pq-readiness/issues/286)
+
 ## [1.10.3](https://github.com/FarukValjevac/pq-readiness/compare/v1.10.2...v1.10.3) (2026-12-12)
 
 
