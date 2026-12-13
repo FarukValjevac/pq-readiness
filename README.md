@@ -154,6 +154,7 @@ A **crypto agility** section shows how hard a swap would be, from the findings o
 the share of hard-coded uses (algorithm named in the code) versus configurable ones (read from configuration or set
 in a configuration file), how many files and algorithms a swap touches, and whether TLS and SSH settings offer a
 hybrid post-quantum exchange first with a classical fallback.
+The legacy TLS rule also flags TLS 1.0–1.2 constants in Ruby OpenSSL and PHP cURL and stream settings.
 
 Libraries and runtimes come with what to do: the version that adds ML-KEM / ML-DSA or the replacement, and the source
 it was checked against. Runtimes are read from `go.mod`, `.nvmrc`, `engines.node`, Maven and Gradle settings,
