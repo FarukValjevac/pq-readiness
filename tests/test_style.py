@@ -146,3 +146,54 @@ def test_repo_summary_keeps_baseline_messages(tmp_path: Path, monkeypatch: pytes
     assert main(["repo", str(app), "--baseline", str(baseline)]) == 0
     assert terminal.getvalue().count("\nSummary\n") == 1
     assert terminal.getvalue().splitlines()[-1] == "0 new item(s) compared with the baseline"
+
+
+def test_repo_colors_high_findings_and_dims_paths(monkeypatch: pytest.MonkeyPatch) -> None:
+    app = Path(__file__).parent / "fixtures" / "sample-app"
+    terminal = Terminal()
+    monkeypatch.setattr(sys, "stdout", terminal)
+
+    assert main(["repo", str(app)]) == 1
+    high = next(line for line in terminal.getvalue().splitlines() if "[high]" in line)
+    assert high.startswith("  \033[1;31m✗ \033[0m\033[2m")
+    assert "\033[1;31m[high]" in high
+    assert "\033[1mCrypto agility:\033[0m" in terminal.getvalue()
+
+
+@pytest.mark.parametrize("opt_out", ["NO_COLOR", "--no-color"])
+def test_repo_opt_out_preserves_plain_terminal_output(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], opt_out: str
+) -> None:
+    app = Path(__file__).parent / "fixtures" / "sample-app"
+    assert main(["repo", str(app)]) == 1
+    piped = capsys.readouterr().out
+
+    terminal = Terminal()
+    monkeypatch.setattr(sys, "stdout", terminal)
+    args = ["repo", str(app)]
+    if opt_out == "NO_COLOR":
+        monkeypatch.setenv("NO_COLOR", "1")
+    else:
+        args.append(opt_out)
+    assert main(args) == 1
+
+    # The existing terminal-only summary is independent of color opt-out.
+    before_summary, _, after_summary = terminal.getvalue().partition("\n" + "─" * 40 + "\nSummary\n")
+    assert after_summary
+    assert before_summary + after_summary.splitlines(keepends=True)[4] == piped
+
+
+def test_repo_decorates_library_and_runtime_statuses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    fixtures = Path(__file__).parent / "fixtures" / "lockfiles"
+    (tmp_path / "requirements.txt").write_text((fixtures / "requirements.txt").read_text())
+    (tmp_path / ".nvmrc").write_text("v22.11.0\n")
+    terminal = Terminal()
+    monkeypatch.setattr(sys, "stdout", terminal)
+
+    assert main(["repo", str(tmp_path)]) == 1
+    output = terminal.getvalue()
+    assert "\033[1mCrypto libraries:\033[0m" in output
+    assert "\033[1mRuntimes:\033[0m" in output
+    assert "\033[33m✗ " in output
+    assert "\033[2m(.nvmrc)\033[0m" in output
+    assert "\033[2msource: " in output

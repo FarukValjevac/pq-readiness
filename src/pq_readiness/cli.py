@@ -181,6 +181,18 @@ def print_repo_summary(findings: Sequence[Finding], action: int, upgrades: int, 
         print(style.color(f"  {label:22} {count}", kind))
 
 
+def _styled_item(text: str, color: str, symbol: str) -> str:
+    """Decorate an item without changing its plain-text label."""
+    return style.color(style.symbol(symbol) + text, color)
+
+
+def _print_deadline(day: str, status: str, verified: str, title: str) -> None:
+    marker = style.color(style.symbol("warning"), "medium")
+    day = style.color(day, "dim")
+    verified = style.color(verified, "dim")
+    print(f"    {marker}deadline: {day} ({status}, {verified}) {title}")
+
+
 def check_repo(args: argparse.Namespace) -> int:
     """Exit code 0 when nothing needs action, 1 otherwise."""
     path, known, write_baseline = args.path, args.baseline, args.write_baseline
@@ -193,42 +205,67 @@ def check_repo(args: argparse.Namespace) -> int:
         if f.rule.category != section:
             section = f.rule.category
             print(f"\n{style.color(URGENCY_LABEL[section], 'bold')}")
-        print(f"  {f.path}:{f.line}  [{f.rule.severity}] {f.rule.title} ({f.rule.algorithm}, {agility.label(f)})")
+        location = style.color(f"{f.path}:{f.line}", "dim")
+        label = f"[{f.rule.severity}] {f.rule.title} ({f.rule.algorithm}, {agility.label(f)})"
+        marker = style.color(style.symbol("action"), f.rule.severity)
+        print(f"  {marker}{location}  {style.color(label, f.rule.severity)}")
         print(f"    {f.snippet}")
         print(f"    fix: {f.rule.fix}")
         for d in upcoming_for_algorithm(f.rule.algorithm, date.today()):
             verified = f"verified on {d.last_verified.isoformat()}"
-            print(f"    deadline: {d.date.isoformat()} ({d.status}, {verified}) {d.title}")
+            _print_deadline(d.date.isoformat(), d.status, verified, d.title)
     if findings:
-        print("\nCrypto agility:")
+        print("\n" + style.color("Crypto agility:", "bold"))
         for indicator in agility.indicators(findings):
             print(f"  {indicator.name}: {indicator.value}")
             print(f"    {indicator.meaning} Next: {indicator.next_step}")
     libraries = find_libraries(path, args.exclude)
     if libraries:
-        print("\nCrypto libraries:")
+        print("\n" + style.color("Crypto libraries:", "bold"))
     for lib in libraries:
-        print(f"  {lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}  ({lib.file}) {lib.note}")
+        color = "high" if lib.status == "classical-only" else "medium" if lib.needs_action else "ok"
+        label = _styled_item(
+            f"{lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}", color, "action" if lib.needs_action else "ok"
+        )
+        location = style.color(f"({lib.file})", "dim")
+        print(f"  {label}  {location} {lib.note}")
         if lib.needs_action:
-            print(f"         action: {lib.action}  source: {lib.source}")
+            source = style.color(f"source: {lib.source}", "dim")
+            print(f"         action: {lib.action}  {source}")
     runtimes = find_runtimes(path, args.exclude)
     if runtimes:
-        print("\nRuntimes:")
+        print("\n" + style.color("Runtimes:", "bold"))
     for r in runtimes:
-        print(f"  {r.label} {r.version}  {r.status}  ({r.file})")
+        color, marker = ("medium", "action") if r.needs_action else ("ok", "ok")
+        label = _styled_item(f"{r.label} {r.version}  {r.status}", color, marker)
+        location = style.color(f"({r.file})", "dim")
+        print(f"  {label}  {location}")
         if r.needs_action:
-            print(f"    action: {r.action}  source: {r.source}")
+            source = style.color(f"source: {r.source}", "dim")
+            print(f"    action: {r.action}  {source}")
     old = [r for r in runtimes if r.needs_action]
     keys = find_keys(path, args.exclude)
     if keys:
-        print("\nKeys and certificates in the repository:")
+        print("\n" + style.color("Keys and certificates in the repository:", "bold"))
     for k in keys:
-        print(f"  {k.path}  {k.label}{'  LEAK' if k.leak else ''}")
+        deadlines = upcoming_for_key(k.algorithm, k.detail, date.today())
+        if k.leak:
+            color, marker = "high", "action"
+        elif not k.readable or k.quantum_vulnerable:
+            color, marker = ("medium", "warning") if deadlines and k.readable else ("low", "action")
+        elif deadlines:
+            color, marker = "medium", "warning"
+        else:
+            color, marker = "low", ""
+        location = style.color(k.path, "dim")
+        prefix = style.color(style.symbol(marker), color) if marker else ""
+        label = style.color(k.label + ("  LEAK" if k.leak else ""), color)
+        print(f"  {prefix}{location}  {label}")
         if k.leak:
             print(f"    fix: {LEAK_FIX}")
-        for d in upcoming_for_key(k.algorithm, k.detail, date.today()):
+        for d in deadlines:
             verified = f"verified on {d.last_verified.isoformat()}"
-            print(f"    deadline: {d.date.isoformat()} ({d.status}, {verified}) {d.title}")
+            _print_deadline(d.date.isoformat(), d.status, verified, d.title)
     leaks = [k for k in keys if k.leak]
     action = [lib for lib in libraries if lib.needs_action]
     name = path.resolve().name or "repo"
