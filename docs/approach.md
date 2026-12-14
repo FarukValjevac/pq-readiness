@@ -65,7 +65,8 @@ and token lifetimes are found by rules (3.2).
 
 ### 3.4 Dependencies and runtimes
 
-Lockfiles of npm packages (npm, pnpm, Yarn, Bun's text lockfile), Python (uv, Poetry, pip), Maven and Gradle, NuGet, Go and Rust are parsed and
+Lockfiles of npm packages (npm, pnpm, Yarn, Bun's text lockfile), Python (uv, Poetry, Pipenv, pip),
+Maven and Gradle, NuGet, Go and Rust are parsed and
 compared with a curated catalogue of crypto libraries: classical-only, post-quantum from a given version, or
 post-quantum libraries. Every entry names its source (release notes, changelog, tags or the published artifact) and
 the catalogue carries the date it was reviewed; a library that needs action comes with the version to upgrade to or
