@@ -77,6 +77,20 @@ CASES: list[tuple[str, str, str, str]] = [
         "EVP_PKEY_CTX_new_id ( EVP_PKEY_EC, nullptr);",
         "EVP_PKEY_CTX_new_id(EVP_PKEY_ECX, nullptr);",
     ),
+    ("ecdh-dh-key-exchange", "kex.rb", "dh = OpenSSL::PKey::DH.new(2048)", "OpenSSL::PKey::DSA.new(2048)"),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.php",
+        "openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_DH]);",
+        "openssl_pkey_new(['private_key_type' => OPENSSL_KEYTYPE_DSA]);",
+    ),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.php",
+        "openssl_dh_compute_key($peer, $key);",
+        "custom_openssl_dh_compute_key($peer, $key);",
+    ),
+    ("ecdh-dh-key-exchange", "kex.php", "openssl_pkey_derive($peer, $key);", "openssl_pkey_export($key, $output);"),
     ("ecdh-dh-key-exchange", "kex.js", "const ecdh = crypto.createECDH('prime256v1')", "crypto.createHash('sha256')"),
     ("ecdh-dh-key-exchange", "Kex.cs", "using var ecdh = ECDiffieHellman.Create();", "MLKem.GenerateKey()"),
     (
