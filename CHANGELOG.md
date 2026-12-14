@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.2](https://github.com/FarukValjevac/pq-readiness/compare/v1.13.1...v1.13.2) (2026-12-14)
+
+
+### Documentation
+
+* add a co-maintainer who reviews pull requests ([#300](https://github.com/FarukValjevac/pq-readiness/issues/300)) ([40bd480](https://github.com/FarukValjevac/pq-readiness/commit/40bd480357d7ef7be900037a68968babf7a658fd)), closes [#299](https://github.com/FarukValjevac/pq-readiness/issues/299)
+* only the lead maintainer approves and merges ([#303](https://github.com/FarukValjevac/pq-readiness/issues/303)) ([936b170](https://github.com/FarukValjevac/pq-readiness/commit/936b170773096712643c9ee6d185b48c66819aba)), closes [#302](https://github.com/FarukValjevac/pq-readiness/issues/302)
+
 ## [1.13.1](https://github.com/FarukValjevac/pq-readiness/compare/v1.13.0...v1.13.1) (2026-12-14)
 
 
