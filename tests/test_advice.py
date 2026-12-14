@@ -68,7 +68,7 @@ def test_cli_fails_on_an_old_runtime_and_the_baseline_accepts_it(
     (app / ".nvmrc").write_text("20\n")
     assert main(["repo", str(app)]) == 1
     out = capsys.readouterr().out
-    assert "Node.js 20  upgrade  (.nvmrc)" in out and "1 of 1 runtime(s) need an upgrade" in out
+    assert "Node.js 20 upgrade (.nvmrc)" in " ".join(out.split()) and "1 of 1 runtime(s) need an upgrade" in out
     base = tmp_path / "b.json"
     main(["repo", str(app), "--write-baseline", str(base)])
     assert main(["repo", str(app), "--baseline", str(base)]) == 0

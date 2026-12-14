@@ -1,13 +1,18 @@
 import io
+import re
 import sys
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import ANY, Mock
 
 import pytest
 
-from pq_readiness import style
+from pq_readiness import cli, style
 from pq_readiness.cli import main
+from pq_readiness.keys import KeyItem
+from pq_readiness.libraries import Library
+from pq_readiness.runtimes import Runtime
 
 
 class Terminal(io.StringIO):
@@ -197,3 +202,61 @@ def test_repo_decorates_library_and_runtime_statuses(tmp_path: Path, monkeypatch
     assert "\033[33m✗ " in output
     assert "\033[2m(.nvmrc)\033[0m" in output
     assert "\033[2msource: " in output
+
+
+@pytest.mark.parametrize("styled", [False, True])
+def test_repo_inventory_columns_align(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, styled: bool) -> None:
+    output = Terminal() if styled else io.StringIO()
+    monkeypatch.setattr(sys, "stdout", output)
+    libraries = [
+        Library(
+            "pypi", "rsa", "4.9", "requirements.txt", "classical-only", "first note", "example.invalid", "replace it"
+        ),
+        Library("npm", "long-crypto-package", "10.2.18", "pkg.lock", "pq-capable", "second note"),
+    ]
+    runtimes = [
+        Runtime("go", "1.20", "go.mod", "ready", "", "", ""),
+        Runtime("node", "22.1.0", ".nvmrc", "upgrade", "24", "", "example.invalid"),
+    ]
+    keys = [
+        KeyItem("cert.pem", "certificate", "RSA", "2048 bits", date(2041, 1, 1), "Sample A"),
+        KeyItem("some/long/private.pem", "private key", "DH", "3072 bits"),
+        KeyItem("key.pub", "public key", "unknown", ""),
+    ]
+    monkeypatch.setattr(cli, "find_libraries", lambda *_: libraries)
+    monkeypatch.setattr(cli, "find_runtimes", lambda *_: runtimes)
+    monkeypatch.setattr(cli, "find_keys", lambda *_: keys)
+
+    assert main(["repo", str(tmp_path)]) == 1
+    raw = output.getvalue()
+    assert ("\033[" in raw) is styled
+    lines = re.sub(r"\033\[[0-9;]+m", "", raw).splitlines()
+    lib_a = next(line for line in lines if "first note" in line)
+    lib_b = next(line for line in lines if "second note" in line)
+    assert lib_a.index("rsa") == lib_b.index("long-crypto-package")
+    assert lib_a.index("4.9") == lib_b.index("10.2.18")
+    assert lib_a.index("classical-only") == lib_b.index("pq-capable")
+    assert lib_a.index("(requirements.txt)") == lib_b.index("(pkg.lock)")
+    assert lib_a.index("first note") == lib_b.index("second note")
+    go = next(line for line in lines if "(go.mod)" in line)
+    node = next(line for line in lines if "(.nvmrc)" in line)
+    assert go.index("1.20") == node.index("22.1.0")
+    assert go.index("ready") == node.index("upgrade")
+    assert go.index("(go.mod)") == node.index("(.nvmrc)")
+    cert = next(line for line in lines if "cert.pem" in line)
+    leak = next(line for line in lines if "private.pem" in line)
+    unclassified = next(line for line in lines if "key.pub" in line)
+    assert cert.index("certificate") == leak.index("private key") == unclassified.index("public key")
+    assert cert.index("RSA") == leak.index("DH") == unclassified.index("unknown")
+    assert "Sample A" in cert and "expires 2041-01-01" in cert and leak.endswith("LEAK")
+    assert all(line.startswith("    action:") for line in lines if line.lstrip().startswith("action:"))
+    assert sum(line.startswith("    source:") for line in lines) == 2
+    assert any(line.startswith("    fix:") for line in lines)
+    assert not any(line.endswith(" ") for line in lines)
+
+
+def test_repo_column_width_counts_unicode_display_cells() -> None:
+    assert cli._pad_columns([("証", "first"), ("e\N{COMBINING ACUTE ACCENT}", "second")]) == [
+        ("証", "first "),
+        ("e\N{COMBINING ACUTE ACCENT} ", "second"),
+    ]

@@ -82,7 +82,8 @@ def test_cli_fails_on_a_leak_and_the_baseline_accepts_it(tmp_path: Path, capsys:
     assert main(["repo", str(app)]) == 1
     out = capsys.readouterr().out
     assert (
-        "server.key  private key  ECDSA P-256  LEAK" in out and "2 key(s) and certificate(s) stored (1 private)" in out
+        "server.key private key ECDSA P-256 LEAK" in " ".join(out.split())
+        and "2 key(s) and certificate(s) stored (1 private)" in out
     )
     base = tmp_path / "b.json"
     assert main(["repo", str(app), "--write-baseline", str(base)]) == 0

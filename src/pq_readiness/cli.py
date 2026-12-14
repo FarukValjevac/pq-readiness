@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
 from pathlib import Path
+from unicodedata import category, east_asian_width
 
 from . import __version__, agility, baseline, joint, plan, style
 from .cbom import build_cbom
@@ -186,6 +187,21 @@ def _styled_item(text: str, color: str, symbol: str) -> str:
     return style.color(style.symbol(symbol) + text, color)
 
 
+def _cell_width(value: str) -> int:
+    """Count terminal columns for ordinary text, including wide paths and combining marks."""
+    return sum(
+        2 if east_asian_width(char) in ("F", "W") else 1 for char in value if category(char) not in ("Mn", "Me", "Cf")
+    )
+
+
+def _pad_columns(rows: Sequence[tuple[str, ...]]) -> list[tuple[str, ...]]:
+    """Pad unstyled cells; ANSI codes must not count toward column widths."""
+    widths = [max(map(_cell_width, column)) for column in zip(*rows, strict=True)]
+    return [
+        tuple(cell + " " * (width - _cell_width(cell)) for cell, width in zip(row, widths, strict=True)) for row in rows
+    ]
+
+
 def _print_deadline(day: str, status: str, verified: str, title: str) -> None:
     marker = style.color(style.symbol("warning"), "medium")
     day = style.color(day, "dim")
@@ -222,32 +238,41 @@ def check_repo(args: argparse.Namespace) -> int:
     libraries = find_libraries(path, args.exclude)
     if libraries:
         print("\n" + style.color("Crypto libraries:", "bold"))
-    for lib in libraries:
+    library_cells = _pad_columns(
+        [(lib.ecosystem, lib.name, lib.version, lib.status, f"({lib.file})") for lib in libraries]
+    )
+    for lib, (ecosystem, package, version, status, file) in zip(libraries, library_cells, strict=True):
         color = "high" if lib.status == "classical-only" else "medium" if lib.needs_action else "ok"
         label = _styled_item(
-            f"{lib.ecosystem:6} {lib.name} {lib.version}  {lib.status}", color, "action" if lib.needs_action else "ok"
+            f"{ecosystem}  {package}  {version}  {status}", color, "action" if lib.needs_action else "ok"
         )
-        location = style.color(f"({lib.file})", "dim")
-        print(f"  {label}  {location} {lib.note}")
+        location = style.color(file if lib.note else file.rstrip(), "dim")
+        note = f"  {lib.note}" if lib.note else ""
+        print(f"  {label}  {location}{note}")
         if lib.needs_action:
             source = style.color(f"source: {lib.source}", "dim")
-            print(f"         action: {lib.action}  {source}")
+            print(f"    action: {lib.action}\n    {source}")
     runtimes = find_runtimes(path, args.exclude)
     if runtimes:
         print("\n" + style.color("Runtimes:", "bold"))
-    for r in runtimes:
+    runtime_cells = _pad_columns([(r.label, r.version, r.status) for r in runtimes])
+    for r, (name, version, status) in zip(runtimes, runtime_cells, strict=True):
         color, marker = ("medium", "action") if r.needs_action else ("ok", "ok")
-        label = _styled_item(f"{r.label} {r.version}  {r.status}", color, marker)
+        label = _styled_item(f"{name}  {version}  {status}", color, marker)
         location = style.color(f"({r.file})", "dim")
         print(f"  {label}  {location}")
         if r.needs_action:
             source = style.color(f"source: {r.source}", "dim")
-            print(f"    action: {r.action}  {source}")
+            print(f"    action: {r.action}\n    {source}")
     old = [r for r in runtimes if r.needs_action]
     keys = find_keys(path, args.exclude)
     if keys:
         print("\n" + style.color("Keys and certificates in the repository:", "bold"))
-    for k in keys:
+    key_cells = _pad_columns(
+        [(k.path, k.kind, k.key, k.subject, f"expires {k.expires.isoformat()}" if k.expires else "") for k in keys]
+    )
+    styled_keys = style.enabled()
+    for k, (path_cell, *details) in zip(keys, key_cells, strict=True):
         deadlines = upcoming_for_key(k.algorithm, k.detail, date.today())
         if k.leak:
             color, marker = "high", "action"
@@ -257,9 +282,9 @@ def check_repo(args: argparse.Namespace) -> int:
             color, marker = "medium", "warning"
         else:
             color, marker = "low", ""
-        location = style.color(k.path, "dim")
-        prefix = style.color(style.symbol(marker), color) if marker else ""
-        label = style.color(k.label + ("  LEAK" if k.leak else ""), color)
+        location = style.color(path_cell, "dim")
+        prefix = style.color(style.symbol(marker), color) if marker else "  " if styled_keys else ""
+        label = style.color("  ".join([*details, "LEAK" if k.leak else ""]).rstrip(), color)
         print(f"  {prefix}{location}  {label}")
         if k.leak:
             print(f"    fix: {LEAK_FIX}")
