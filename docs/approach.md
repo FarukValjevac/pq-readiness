@@ -50,6 +50,10 @@ algorithm, an urgency category, a severity and a concrete fix. Dependency, build
 Every rule has at least one matching and one non-matching test case, and a fixture application must produce exactly
 the expected findings.
 
+For Swift, the key rules recognize classical [Security key type attributes](https://developer.apple.com/documentation/security/item-attribute-keys-and-values)
+and [CryptoKit](https://developer.apple.com/documentation/cryptokit) signing and key agreement constructors.
+These are source-level inventory signals, not proof that an application executes the operation.
+
 ### 3.3 Keys and certificates stored in the code
 
 Files are read for PEM blocks, DER-encoded keys and certificates, OpenSSH public and private keys and JWK / JWKS
