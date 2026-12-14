@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.1](https://github.com/FarukValjevac/pq-readiness/compare/v1.13.0...v1.13.1) (2026-12-14)
+
+
+### Bug Fixes
+
+* align repository inventory output columns ([#297](https://github.com/FarukValjevac/pq-readiness/issues/297)) ([56906ea](https://github.com/FarukValjevac/pq-readiness/commit/56906ea95e0c5ac897ab5fb819982aebe6e86e46))
+
 ## [1.13.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.12.0...v1.13.0) (2026-12-14)
 
 
