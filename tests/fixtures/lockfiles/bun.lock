@@ -1,0 +1,15 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "dependencies": {
+        "jose": "6.1.0",
+        "@noble/post-quantum": "0.5.2",
+      },
+    },
+  },
+  "packages": {
+    "jose": ["jose@6.1.0", "", {}, "sha512-example"],
+    "@noble/post-quantum": ["@noble/post-quantum@0.5.2", "", {}, "sha512-example"],
+  },
+}
