@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.12.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.11.0...v1.12.0) (2026-12-14)
+
+
+### Features
+
+* detect Apache and HAProxy TLS settings ([#290](https://github.com/FarukValjevac/pq-readiness/issues/290)) ([7ec78ec](https://github.com/FarukValjevac/pq-readiness/commit/7ec78ecada282cdc26b3b04fb5ab10f847717d9b))
+* detect classical key APIs in Swift ([#291](https://github.com/FarukValjevac/pq-readiness/issues/291)) ([9e019ab](https://github.com/FarukValjevac/pq-readiness/commit/9e019abd3e608f67e467de0a656c3d357631059d))
+* read Bun text lockfiles ([#289](https://github.com/FarukValjevac/pq-readiness/issues/289)) ([039309f](https://github.com/FarukValjevac/pq-readiness/commit/039309f66d4a4dd54f9d734d51116488320737a1))
+
 ## [1.11.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.10.3...v1.11.0) (2026-12-13)
 
 
