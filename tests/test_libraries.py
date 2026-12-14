@@ -19,6 +19,9 @@ def test_lockfiles() -> None:
         ("npm", "@noble/post-quantum", "0.5.2", "pq-library"),
         ("npm", "node-forge", "1.3.1", "classical-only"),
         ("npm", "elliptic", "6.6.1", "classical-only"),
+        ("pypi", "cryptography", "41.0.7", "upgrade"),
+        ("pypi", "pyjwt", "2.8.0", "classical-only"),
+        ("pypi", "rsa", "?", "classical-only"),
         ("pypi", "PyJWT", "2.10.1", "classical-only"),
         ("pypi", "rsa", "4.9", "classical-only"),
         ("maven", "org.bouncycastle:bcprov-jdk18on", "1.78.1", "upgrade"),
@@ -71,6 +74,15 @@ LOCKFILES = Path(__file__).parent / "fixtures" / "lockfiles"
             "pnpm-lock.yaml",
             [("npm", "jose", "5.9.6"), ("npm", "@noble/hashes", "1.6.1"), ("npm", "node-forge", "1.3.1")],
         ),
+        (
+            "Pipfile.lock",
+            [
+                ("pypi", "cryptography", "41.0.7"),
+                ("pypi", "pyjwt", "2.8.0"),
+                ("pypi", "pytest", "8.0.0"),
+                ("pypi", "rsa", "?"),
+            ],
+        ),
         ("yarn.lock", [("npm", "@peculiar/webcrypto", "1.5.0"), ("npm", "elliptic", "6.6.1")]),
         ("bun.lock", [("npm", "jose", "6.1.0"), ("npm", "@noble/post-quantum", "0.5.2")]),
         (
@@ -81,6 +93,21 @@ LOCKFILES = Path(__file__).parent / "fixtures" / "lockfiles"
 )
 def test_more_lockfile_formats(file: str, expected: list[tuple[str, str, str]]) -> None:
     assert list(_packages(LOCKFILES / file)) == expected
+
+
+def test_pipenv_matches_uv_status(tmp_path: Path) -> None:
+    (tmp_path / "Pipfile.lock").write_bytes((LOCKFILES / "Pipfile.lock").read_bytes())
+    uv_root = tmp_path / "uv"
+    uv_root.mkdir()
+    (uv_root / "uv.lock").write_text('[[package]]\nname = "cryptography"\nversion = "41.0.7"\n')
+    [uv_lib] = find_libraries(uv_root)
+    pipenv_lib = next(lib for lib in find_libraries(tmp_path) if lib.name == "cryptography")
+    assert pipenv_lib.file == "Pipfile.lock"
+    assert (pipenv_lib.ecosystem, pipenv_lib.version, pipenv_lib.status) == (
+        uv_lib.ecosystem,
+        uv_lib.version,
+        uv_lib.status,
+    )
 
 
 def test_yarn_berry_and_old_pnpm(tmp_path: Path) -> None:
@@ -113,6 +140,7 @@ def test_broken_lockfiles_are_skipped(tmp_path: Path) -> None:
     (tmp_path / "pnpm-lock.yaml").write_text("packages: [unclosed")
     (tmp_path / "bun.lock").write_text('{"packages": {"jose": ["jose@6.1.0",')
     (tmp_path / "bun.lockb").write_bytes(b'{"packages":{"jose":["jose@6.1.0"]}}')
+    (tmp_path / "Pipfile.lock").write_text('{"default": {"cryptography":')
     (tmp_path / "Cargo.lock").write_text("[[package]\n")
     (tmp_path / "package-lock.json").write_text('{"packages": {"node_modules/jsonwebtoken": {"version": "9.0.2"}}}')
     assert [lib.name for lib in find_libraries(tmp_path)] == ["jsonwebtoken"]

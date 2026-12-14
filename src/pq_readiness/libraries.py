@@ -112,6 +112,12 @@ def _packages(path: Path) -> Iterator[tuple[str, str, str]]:
     elif name in ("uv.lock", "poetry.lock"):
         for package in tomllib.loads(text).get("package", []):
             yield "pypi", str(package.get("name", "")), str(package.get("version", ""))
+    elif name == "Pipfile.lock":
+        data = json.loads(text)
+        for category in ("default", "develop"):
+            for package, info in data.get(category, {}).items():
+                version = info.get("version")
+                yield "pypi", package, version.removeprefix("==") if isinstance(version, str) else "?"
     elif re.fullmatch(r"requirements.*\.txt", name):
         for match in re.finditer(r"^\s*([A-Za-z0-9_.\-]+)\s*==\s*([^\s;#]+)", text, re.M):
             yield "pypi", match[1], match[2]
