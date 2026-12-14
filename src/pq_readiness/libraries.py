@@ -140,6 +140,8 @@ def _packages(path: Path) -> Iterator[tuple[str, str, str]]:
         yield from _pnpm(text)
     elif name == "yarn.lock":
         yield from _yarn(text)
+    elif name == "bun.lock":
+        yield from _bun(text)
     elif name == "composer.lock":
         data = json.loads(text)
         for package in (data.get("packages") or []) + (data.get("packages-dev") or []):
@@ -204,6 +206,20 @@ def _yarn(text: str) -> Iterator[tuple[str, str, str]]:
         name, _ = _split_spec(first)
         if version and name and not name.startswith("__"):
             yield "npm", name, version[1]
+
+
+def _bun(text: str) -> Iterator[tuple[str, str, str]]:
+    """Bun's text lockfile stores resolved package names and versions in arrays."""
+    # Strip trailing commas outside JSON strings, preserving escaped quotes and punctuation in URLs.
+    clean = re.sub(r'("(?:[^"\\]|\\.)*")|,(?=\s*[}\]])', lambda match: match[1] or "", text)
+    data = json.loads(clean)
+    if not isinstance(data, dict) or not isinstance(packages := data.get("packages"), dict):
+        return
+    for entry in packages.values():
+        if isinstance(entry, list) and entry and isinstance(spec := entry[0], str):
+            name, _, version = spec.rpartition("@")
+            if name and version:
+                yield "npm", name, version
 
 
 def find_libraries(root: Path, exclude: Sequence[str] = ()) -> list[Library]:

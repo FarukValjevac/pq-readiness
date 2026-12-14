@@ -15,6 +15,8 @@ def test_lockfiles() -> None:
         ("npm", "jsonwebtoken", "9.0.2", "classical-only"),
         ("npm", "@noble/post-quantum", "0.4.0", "pq-library"),
         ("npm", "jose", "5.9.6", "upgrade"),
+        ("npm", "jose", "6.1.0", "pq-capable"),
+        ("npm", "@noble/post-quantum", "0.5.2", "pq-library"),
         ("npm", "node-forge", "1.3.1", "classical-only"),
         ("npm", "elliptic", "6.6.1", "classical-only"),
         ("pypi", "PyJWT", "2.10.1", "classical-only"),
@@ -70,6 +72,7 @@ LOCKFILES = Path(__file__).parent / "fixtures" / "lockfiles"
             [("npm", "jose", "5.9.6"), ("npm", "@noble/hashes", "1.6.1"), ("npm", "node-forge", "1.3.1")],
         ),
         ("yarn.lock", [("npm", "@peculiar/webcrypto", "1.5.0"), ("npm", "elliptic", "6.6.1")]),
+        ("bun.lock", [("npm", "jose", "6.1.0"), ("npm", "@noble/post-quantum", "0.5.2")]),
         (
             "gradle.lockfile",
             [("maven", "com.nimbusds:nimbus-jose-jwt", "9.47"), ("maven", "org.bouncycastle:bcprov-jdk18on", "1.80")],
@@ -89,6 +92,14 @@ def test_yarn_berry_and_old_pnpm(tmp_path: Path) -> None:
     assert list(_packages(tmp_path / "pnpm-lock.yaml")) == [("npm", "jose", "4.15.9")]
 
 
+def test_bun_uses_resolved_identity_and_preserves_quoted_punctuation(tmp_path: Path) -> None:
+    lockfile = tmp_path / "bun.lock"
+    lockfile.write_text(
+        '{"packages": {"nested/alias": ["@scope/name@file:folder,]",], "missing": [], "unresolved": ["no-version"],},}'
+    )
+    assert list(_packages(lockfile)) == [("npm", "@scope/name", "file:folder,]")]
+
+
 def test_go_sum_is_read_only_without_go_mod(tmp_path: Path) -> None:
     (tmp_path / "go.sum").write_text(
         "golang.org/x/crypto v0.31.0 h1:abc=\ngolang.org/x/crypto v0.31.0/go.mod h1:def=\n"
@@ -100,6 +111,8 @@ def test_go_sum_is_read_only_without_go_mod(tmp_path: Path) -> None:
 
 def test_broken_lockfiles_are_skipped(tmp_path: Path) -> None:
     (tmp_path / "pnpm-lock.yaml").write_text("packages: [unclosed")
+    (tmp_path / "bun.lock").write_text('{"packages": {"jose": ["jose@6.1.0",')
+    (tmp_path / "bun.lockb").write_bytes(b'{"packages":{"jose":["jose@6.1.0"]}}')
     (tmp_path / "Cargo.lock").write_text("[[package]\n")
     (tmp_path / "package-lock.json").write_text('{"packages": {"node_modules/jsonwebtoken": {"version": "9.0.2"}}}')
     assert [lib.name for lib in find_libraries(tmp_path)] == ["jsonwebtoken"]
@@ -158,5 +171,5 @@ def test_every_entry_has_a_source_and_the_loader_rejects_gaps() -> None:
 
 
 def test_found_libraries_carry_their_source() -> None:
-    lib = next(lib for lib in find_libraries(LOCKFILES) if lib.name == "jose")
+    lib = next(lib for lib in find_libraries(LOCKFILES) if lib.name == "jose" and lib.version == "5.9.6")
     assert lib.source == "https://github.com/panva/jose/releases/tag/v6.1.0" and "(upgrade to 6.1.0+)" in lib.note
