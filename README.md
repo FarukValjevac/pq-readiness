@@ -173,6 +173,8 @@ Report written to reports/my-app-report.md
 5 finding(s) in code, 0 of 0 crypto librar(ies) need action
 ```
 
+Static TLS checks include Apache httpd and HAProxy configuration for legacy protocols and classical-only groups.
+
 No findings is a good result: most application code doesn't use cryptography directly; TLS is usually handled by
 the hosting and the libraries.
 
