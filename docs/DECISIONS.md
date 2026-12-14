@@ -168,3 +168,10 @@ runners were often not assigned, so jobs waited about 15 minutes and were cancel
 failed although every run that got a runner passed. No required check runs on macOS, and a macOS job in a release
 may fail or time out without stopping the release. Make macOS blocking again when GitHub's macOS runners start
 reliably again.
+
+**D35, 14 Dec 2026: A co-maintainer reviews pull requests.** Decided by Faruk.
+[@Subhadip-Paul2006](https://github.com/Subhadip-Paul2006) becomes co-maintainer of pq-readiness after a series of
+merged contributions: he has write access, is listed in `.github/CODEOWNERS` next to Faruk and reviews pull requests.
+The `main` ruleset stays as in D33: a pull request, the required checks and squash merging, with no required
+approval. Releases stay with Faruk: only he merges the release pull request, pushes a tag or publishes a release
+(D21, D27).

@@ -132,8 +132,8 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
 - Use prefixed commit messages: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `ci:`, `chore:`.
 - Keep the code minimal. If the same result works with less code, prefer less code.
 - Update the README when the change is visible to users; it describes only what works today.
-- Every pull request needs green CI before it can be merged; no approving review is required (D33). The
-  maintainer reviews pull requests from external contributors before they merge.
+- Every pull request needs green CI before it can be merged; no approving review is required (D33). A
+  maintainer reviews pull requests from external contributors before they merge (see [Maintainers](#maintainers)).
 - Pull requests are merged only with "Squash and merge": one commit on `main` per pull request, titled with the
   pull request title. Merge commits and rebase merging are turned off.
 - Pull requests merge by themselves once the required checks pass (auto-merge, D30). Dependabot pull requests get
@@ -216,6 +216,17 @@ Installation for each agent is in the [skills README](https://github.com/FarukVa
 
 You do not need to label a pull request as AI-assisted. Pull requests that are clearly unreviewed output (large
 unexplained diffs, claims without sources, tests that do not run) will get change requests or be closed.
+
+## Maintainers
+
+- [@FarukValjevac](https://github.com/FarukValjevac), lead maintainer: decides the direction and the interfaces,
+  merges the release pull request, publishes releases and owns the repository settings.
+- [@Subhadip-Paul2006](https://github.com/Subhadip-Paul2006), co-maintainer: reviews pull requests and helps
+  contributors with their issues.
+
+GitHub asks both for a review on every pull request (`.github/CODEOWNERS`). Either maintainer's review is enough
+for a pull request from an external contributor. Releases stay with the lead maintainer: only he merges the
+"chore: release x.y.z" pull request, pushes a tag or publishes a release (D21, D27).
 
 ## Reporting issues
 
