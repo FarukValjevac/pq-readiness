@@ -1,5 +1,15 @@
 # Changelog
 
+## [1.13.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.12.0...v1.13.0) (2026-12-14)
+
+
+### Features
+
+* detect classical key exchange in Ruby and PHP ([#293](https://github.com/FarukValjevac/pq-readiness/issues/293)) ([63b38e8](https://github.com/FarukValjevac/pq-readiness/commit/63b38e8d383882427d1e919535f0164a36863489))
+* find classical key exchange in Ruby and PHP ([63b38e8](https://github.com/FarukValjevac/pq-readiness/commit/63b38e8d383882427d1e919535f0164a36863489))
+* scan Pipenv lockfiles for crypto dependencies ([#294](https://github.com/FarukValjevac/pq-readiness/issues/294)) ([11e63fb](https://github.com/FarukValjevac/pq-readiness/commit/11e63fb8df0a13e24a3e56fa8288d080744e2c60))
+* style repository scan findings by severity ([#295](https://github.com/FarukValjevac/pq-readiness/issues/295)) ([b9e1b6b](https://github.com/FarukValjevac/pq-readiness/commit/b9e1b6b121a6d23f2e08a1b83cd88e1ce232d29f))
+
 ## [1.12.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.11.0...v1.12.0) (2026-12-14)
 
 
