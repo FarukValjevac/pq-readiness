@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.3](https://github.com/FarukValjevac/pq-readiness/compare/v1.13.2...v1.13.3) (2026-12-15)
+
+
+### Documentation
+
+* the project has one maintainer again ([#305](https://github.com/FarukValjevac/pq-readiness/issues/305)) ([b1481a9](https://github.com/FarukValjevac/pq-readiness/commit/b1481a9788de65877d725bb0dc2c627769e19975))
+
 ## [1.13.2](https://github.com/FarukValjevac/pq-readiness/compare/v1.13.1...v1.13.2) (2026-12-14)
 
 
