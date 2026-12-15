@@ -169,14 +169,20 @@ failed although every run that got a runner passed. No required check runs on ma
 may fail or time out without stopping the release. Make macOS blocking again when GitHub's macOS runners start
 reliably again.
 
-**D35, 14 Dec 2026: A co-maintainer reviews pull requests.** Amended by D36. Decided by Faruk.
+**D35, 14 Dec 2026: A co-maintainer reviews pull requests.** Amended by D36, ended by D37. Decided by Faruk.
 [@Subhadip-Paul2006](https://github.com/Subhadip-Paul2006) becomes co-maintainer of pq-readiness after a series of
 merged contributions: he has write access, is listed in `.github/CODEOWNERS` next to Faruk and reviews pull requests.
 The `main` ruleset stays as in D33: a pull request, the required checks and squash merging, with no required
 approval. Releases stay with Faruk: only he merges the release pull request, pushes a tag or publishes a release
 (D21, D27).
 
-**D36, 14 Dec 2026: Only the lead maintainer approves and merges.** Decided by Faruk; amends D35. The co-maintainer
+**D36, 14 Dec 2026: Only the lead maintainer approves and merges.** Ended by D37. Decided by Faruk; amends D35. The co-maintainer
 reviews pull requests so that contributors get an answer sooner and he can learn reviewing without the risk of
 breaking anything. His review does not merge a pull request: Faruk reads every pull request from an external
 contributor himself, gives the final approval and merges it. `.github/CODEOWNERS` therefore lists Faruk only.
+
+**D37, 15 Dec 2026: The project has one maintainer again.** Decided by Faruk; ends D35 and D36.
+[@Subhadip-Paul2006](https://github.com/Subhadip-Paul2006) stepped back from the co-maintainer role at his own wish,
+so he has no write access and no review duty. Faruk is the only maintainer: he reviews, approves and merges every
+pull request and publishes every release (D21, D27). The `main` ruleset stays as in D33. Subhadip's contributions
+remain welcome like anyone's.
