@@ -133,7 +133,7 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
 - Keep the code minimal. If the same result works with less code, prefer less code.
 - Update the README when the change is visible to users; it describes only what works today.
 - Every pull request needs green CI before it can be merged; no approving review is required (D33). The
-  lead maintainer approves pull requests from external contributors before they merge (see
+  maintainer approves pull requests from external contributors before they merge (see
   [Maintainers](#maintainers)).
 - Pull requests are merged only with "Squash and merge": one commit on `main` per pull request, titled with the
   pull request title. Merge commits and rebase merging are turned off.
@@ -220,14 +220,10 @@ unexplained diffs, claims without sources, tests that do not run) will get chang
 
 ## Maintainers
 
-- [@FarukValjevac](https://github.com/FarukValjevac), lead maintainer: decides the direction and the interfaces,
-  gives the final approval on every pull request and merges it, publishes releases and owns the repository settings.
-- [@Subhadip-Paul2006](https://github.com/Subhadip-Paul2006), co-maintainer: reviews pull requests, often first, and
-  helps contributors with their issues.
-
-A review from the co-maintainer tells you what to change, but it does not merge a pull request: the lead maintainer
-reads it too, approves and merges (D36). Releases also stay with the lead maintainer: only he merges the
-"chore: release x.y.z" pull request, pushes a tag or publishes a release (D21, D27).
+[@FarukValjevac](https://github.com/FarukValjevac) maintains pq-readiness: he decides the direction and the
+interfaces, reviews and approves every pull request and merges it, publishes releases and owns the repository
+settings (D37). Only he merges the "chore: release x.y.z" pull request, pushes a tag or publishes a release
+(D21, D27).
 
 ## Reporting issues
 
