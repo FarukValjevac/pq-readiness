@@ -77,6 +77,24 @@ CASES: list[tuple[str, str, str, str]] = [
         "EVP_PKEY_CTX_new_id ( EVP_PKEY_EC, nullptr);",
         "EVP_PKEY_CTX_new_id(EVP_PKEY_ECX, nullptr);",
     ),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.rs",
+        "let secret = EphemeralSecret::random_from_rng(OsRng);",
+        "let secret = MlKem768::generate(&mut rng);",
+    ),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.rs",
+        "let secret = p256::ecdh::EphemeralSecret::random(&mut OsRng);",
+        "let secret = CustomEphemeralSecret::random(&mut OsRng);",
+    ),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.rs",
+        "let secret = agreement::EphemeralPrivateKey::generate(&agreement::X25519, &rng)?;",
+        "let secret = agreement::EphemeralPrivateKey::generate_custom(&rng)?;",
+    ),
     ("ecdh-dh-key-exchange", "kex.rb", "dh = OpenSSL::PKey::DH.new(2048)", "OpenSSL::PKey::DSA.new(2048)"),
     (
         "ecdh-dh-key-exchange",
