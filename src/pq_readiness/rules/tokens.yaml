@@ -5,7 +5,7 @@
   algorithm: JWT
   category: signature
   severity: medium
-  files: ["*.py", "*.js", "*.ts", "*.java", "*.kt", "*.cs", "*.go", "*.json", "*.yaml", "*.yml", "*.toml", "*.env", ".env*", "*.properties"]
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.scala", "*.groovy", "*.kt", "*.cs", "*.go", "*.json", "*.yaml", "*.yml", "*.toml", "*.env", ".env*", "*.properties"]
   patterns:
     # expiresIn: '30d' / "7 days" / '48h' (jsonwebtoken, jose) and seconds from 100000 on
     - '\bexpiresIn\s*:\s*["''`](?:(?:[2-9]|[1-9]\d+)\s*(?:d|days?)|\d+\s*(?:w|weeks?|y|years?|months?)|(?:2[5-9]|[3-9]\d|[1-9]\d{2,})\s*(?:h|hrs?|hours?))["''`]'

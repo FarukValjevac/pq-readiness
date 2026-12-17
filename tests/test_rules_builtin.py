@@ -10,6 +10,30 @@ RULES = {r.id: r for r in load_rules()}
 
 CASES: list[tuple[str, str, str, str]] = [
     # (rule id, file name, matching line, non-matching line)
+    ("rsa-keygen", "Keys.scala", 'KeyPairGenerator.getInstance("RSA")', 'KeyPairGenerator.getInstance("ML-DSA")'),
+    ("rsa-keygen", "Keys.groovy", 'KeyPairGenerator.getInstance("RSA")', 'KeyPairGenerator.getInstance("ML-DSA")'),
+    ("ecdsa-keygen", "Keys.scala", 'KeyPairGenerator.getInstance("EC")', 'KeyPairGenerator.getInstance("ML-DSA")'),
+    ("ecdsa-keygen", "Keys.groovy", 'KeyPairGenerator.getInstance("EC")', 'KeyPairGenerator.getInstance("ML-DSA")'),
+    ("ecdh-dh-key-exchange", "Kex.scala", 'KeyAgreement.getInstance("ECDH")', 'KeyAgreement.getInstance("ML-KEM")'),
+    ("ecdh-dh-key-exchange", "Kex.groovy", 'KeyAgreement.getInstance("ECDH")', 'KeyAgreement.getInstance("ML-KEM")'),
+    ("jwt-rsa", "Auth.scala", "SignatureAlgorithm.RS256", "Algorithm::HS256"),
+    ("jwt-rsa", "Auth.groovy", "SignatureAlgorithm.RS256", "Algorithm::HS256"),
+    ("jwt-ecdsa", "Auth.scala", "SignatureAlgorithm.ES256", "Algorithm::HS256"),
+    ("jwt-ecdsa", "Auth.groovy", "SignatureAlgorithm.ES256", "Algorithm::HS256"),
+    ("tls-legacy-protocol", "Tls.scala", 'SSLContext.getInstance("TLSv1.2")', 'SSLContext.getInstance("TLSv1.3")'),
+    ("tls-legacy-protocol", "Tls.groovy", 'SSLContext.getInstance("TLSv1.2")', 'SSLContext.getInstance("TLSv1.3")'),
+    (
+        "token-long-lifetime",
+        "Token.scala",
+        "token.expiresAt = now.plus(Duration.ofDays(30))",
+        "token.expiresAt = now.plus(Duration.ofMinutes(15))",
+    ),
+    (
+        "token-long-lifetime",
+        "Token.groovy",
+        "token.expiresAt = now.plus(Duration.ofDays(30))",
+        "token.expiresAt = now.plus(Duration.ofMinutes(15))",
+    ),
     ("jwt-rsa", "auth.py", 'jwt.encode(p, key, algorithm="RS256")', 'algorithm="HS256"'),
     ("jwt-rsa", "Auth.java", "SignatureAlgorithm.RS256", "Algorithm::HS256"),
     ("jwt-rsa", "Auth.kt", "SignatureAlgorithm.RS256", "Algorithm::HS256"),

@@ -3,7 +3,7 @@
   algorithm: RSA
   category: key
   severity: high
-  files: ["*.py", "*.js", "*.ts", "*.java", "*.kt", "*.cs", "*.go", "*.rb", "*.php", "*.rs", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp", "*.swift"]
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.scala", "*.groovy", "*.kt", "*.cs", "*.go", "*.rb", "*.php", "*.rs", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp", "*.swift"]
   patterns:
     - 'rsa\.generate_private_key\('
     - 'RSA\.generate\('
@@ -28,7 +28,7 @@
   algorithm: ECDSA
   category: signature
   severity: high
-  files: ["*.py", "*.js", "*.ts", "*.java", "*.kt", "*.cs", "*.go", "*.rb", "*.php", "*.rs", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp", "*.swift"]
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.scala", "*.groovy", "*.kt", "*.cs", "*.go", "*.rb", "*.php", "*.rs", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp", "*.swift"]
   patterns:
     - 'ec\.generate_private_key\('
     - 'generateKeyPair(Sync)?\(\s*["'']ec["'']'
@@ -51,7 +51,7 @@
   algorithm: ECDH
   category: key-exchange
   severity: high
-  files: ["*.py", "*.js", "*.ts", "*.java", "*.kt", "*.cs", "*.go", "*.swift", "*.rb", "*.php", "*.rs"]
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.scala", "*.groovy", "*.kt", "*.cs", "*.go", "*.swift", "*.rb", "*.php", "*.rs"]
   patterns:
     - 'create(ECDH|DiffieHellman)\('
     - 'KeyAgreement\.getInstance\(\s*"(ECDH|DH|X25519|XDH)"'
