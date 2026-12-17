@@ -400,6 +400,19 @@ CASES: list[tuple[str, str, str, str]] = [
     ("code-signing-tool", "release.sh", "apksigner sign --ks release.jks app.apk", "apksigner verify app.apk"),
     ("code-signing-tool", "app.gradle", "    signingConfigs {", "    buildTypes {"),
     (
+        "code-signing-tool",
+        "release.zsh",
+        "codesign -s DeveloperID dist/app.app",
+        "codesign --verify --deep dist/app.app",
+    ),
+    (
+        "code-signing-tool",
+        "release.sh",
+        "osslsigncode sign -pkcs12 signer.p12 -in app.exe -out signed.exe",
+        "osslsigncode verify signed.exe",
+    ),
+    ("code-signing-tool", "Justfile", "rpmsign --addsign dist/*.rpm", "rpm --checksig dist/*.rpm"),
+    (
         "tls-hybrid-not-first",
         "nginx.conf",
         "ssl_ecdh_curve X25519:X25519MLKEM768;",

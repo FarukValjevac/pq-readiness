@@ -27,11 +27,14 @@
   algorithm: Signing key
   category: key
   severity: medium
-  files: ["*.sh", "*.bash", "*.ps1", "*.cmd", "*.bat", "*.yml", "*.yaml", "Makefile", "Dockerfile", "pom.xml", "*.gradle", "*.gradle.kts", "*.csproj", "*.props", "*.targets"]
+  files: ["*.sh", "*.bash", "*.ps1", "*.cmd", "*.bat", "*.yml", "*.yaml", "Makefile", "Dockerfile", "pom.xml", "*.gradle", "*.gradle.kts", "*.csproj", "*.props", "*.targets", "*.zsh", "Justfile"]
   patterns:
     - '\bjarsigner\b'
     - '<artifactId>maven-jarsigner-plugin</artifactId>'
     - '\b(?:signtool(?:\.exe)?|AzureSignTool)\s+sign\b'
     - '\bapksigner\s+sign\b'
     - '\bsigningConfigs\s*\{'
+    - '\bcodesign\s+(?:.*\s)?(?:-s|--sign)\b'
+    - '\bosslsigncode\s+sign\b'
+    - '\b(?:rpmsign|rpm)\s+(?:.*\s)?--(?:addsign|resign)\b'
   fix: Code-signing keys are RSA or ECDSA and their signatures are checked for years. Inventory the keys and certificates, keep them in an HSM or KMS, and plan ML-DSA once the platform supports it.
