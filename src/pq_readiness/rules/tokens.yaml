@@ -26,10 +26,14 @@
   algorithm: JWT
   category: signature
   severity: medium
-  files: ["*.py", "*.js", "*.ts"]
+  files: ["*.py", "*.js", "*.ts", "*.rb", "*.php"]
   patterns:
     # jwt.sign({ … }, secret) with an inline payload without exp and no options argument
     - '\bjwt\.sign\(\s*\{(?![^}]*\bexp\b)[^{}]*\}\s*,\s*[^,(){}]+\)'
     # jwt.encode({ … }, key, …) with an inline payload without "exp"
     - '\bjwt\.encode\(\s*\{(?![^}]*["'']exp["''])[^{}]*\}'
+    # ruby-jwt: only inline hashes; an exp key may use label or hash-rocket syntax
+    - '\bJWT\.encode\s*\(\s*\{(?!\s*(?:exp\s*:|(?::exp|["'']exp["''])\s*=>)|[^{}]*,\s*(?:exp\s*:|(?::exp|["'']exp["''])\s*=>))[^{}]*\}'
+    # firebase/php-jwt: only inline arrays; require an exp key, not an exp string value
+    - '\bJWT::encode\s*\(\s*\[(?!\s*["'']exp["'']\s*=>|[^\[\]]*,\s*["'']exp["'']\s*=>)[^\[\]]*\]'
   fix: Set an expiry on every token (exp claim or expiresIn) and keep it short; a token without one stays valid until its key is rotated.
