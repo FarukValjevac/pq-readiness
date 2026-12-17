@@ -22,7 +22,7 @@
   algorithm: TLS
   category: protocol
   severity: medium
-  files: ["*.conf", "nginx*", "httpd*", "apache2*", "haproxy*", "*.cfg", "*.cnf", "*.py", "*.js", "*.ts", "*.go", "*.java", "*.kt", "*.cs", "*.yaml", "*.yml", "*.rb", "*.php"]
+  files: ["*.conf", "nginx*", "httpd*", "apache2*", "haproxy*", "*.cfg", "*.cnf", "*.py", "*.js", "*.ts", "*.go", "*.java", "*.scala", "*.groovy", "*.kt", "*.cs", "*.yaml", "*.yml", "*.rb", "*.php"]
   patterns:
     - 'ssl_protocols\s[^;]*TLSv1(\.[012])?(?![.\d])'
     - '\b(PROTOCOL_TLSv1(_[12])?|TLSVersion\.TLSv1(_[12])?|VersionTLS1[012]|SslProtocols\.Tls1[12]?\b|TLSv1_2_method)'
