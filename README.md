@@ -139,6 +139,8 @@ curve, expiry and the deadlines that apply. Only the type of a key is reported, 
 reported as a leak to remove and rotate. In an interactive terminal, the scan ends with a summary of code findings
 by severity, libraries and runtimes needing action, and keys and leaks. Redirected output is unchanged.
 
+The static scanner also flags inline Ruby and PHP JWT payloads without an expiry claim.
+
 Dependency and build folders (`node_modules`, `.venv`, `dist`, `target` and similar) are skipped. To leave out more,
 such as test fixtures or vendored code, add `--exclude` once per pattern:
 

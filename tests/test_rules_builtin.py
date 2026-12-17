@@ -428,6 +428,36 @@ CASES: list[tuple[str, str, str, str]] = [
         'jwt.encode({"sub": "1"}, key, algorithm="RS256")',
         'jwt.encode({"sub": "1", "exp": exp}, k)',
     ),
+    (
+        "token-no-expiry",
+        "auth.rb",
+        'JWT.encode({ sub: "1" }, key, algorithm)',
+        'JWT.encode({ exp: expiry, sub: "1" }, key, algorithm)',
+    ),
+    (
+        "token-no-expiry",
+        "auth.rb",
+        'JWT.encode({ sub: "1", note: "exp" }, key, algorithm)',
+        'JWT.encode({ sub: "1", :exp => expiry }, key, algorithm)',
+    ),
+    (
+        "token-no-expiry",
+        "auth.rb",
+        'JWT.encode({ sub: "1", expiry_hint: 5 }, key, algorithm)',
+        'JWT.encode({ sub: "1", "exp" => expiry }, key, algorithm)',
+    ),
+    (
+        "token-no-expiry",
+        "auth.php",
+        """$token = JWT::encode(['sub' => '1'], $key, $algorithm);""",
+        """$token = JWT::encode(['exp' => $expiry, 'sub' => '1'], $key, $algorithm);""",
+    ),
+    (
+        "token-no-expiry",
+        "auth.php",
+        '$token = JWT::encode(["sub" => "exp"], $key, $algorithm);',
+        '$token = JWT::encode(["sub" => "1", "exp" => $expiry], $key, $algorithm);',
+    ),
 ]
 
 
