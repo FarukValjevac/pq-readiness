@@ -1,9 +1,12 @@
+import io
 import json
+import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 
-from pq_readiness import cli, report
+from pq_readiness import cli, joint, report, style
 from pq_readiness.tls import ProbeError, ProbeResult
 
 
@@ -75,3 +78,55 @@ def test_missing_hosts_file_or_no_hosts_is_a_usage_error(tmp_path: Path, capsys:
     (tmp_path / "empty.txt").write_text("# nothing yet\n")
     assert cli.main(["domain", "--hosts-file", str(tmp_path / "empty.txt")]) == 2
     assert cli.main(["domain"]) == 2
+
+
+class Terminal(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+@pytest.mark.parametrize("opt_out", ["--no-color", "NO_COLOR"])
+def test_domain_cli_keeps_plain_output_files_and_exit_status(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, opt_out: str
+) -> None:
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(style, "_windows_ready", True)
+    monkeypatch.setattr(style, "plain", False)
+    original_document = joint.document
+    monkeypatch.setattr(joint, "document", lambda items: original_document(items, datetime(2026, 12, 5, tzinfo=UTC)))
+    args = ["domain", "pq.example", "classic.example", "down.example", "--json", "--out", str(tmp_path)]
+    plain = io.StringIO()
+    stderr = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", plain)
+    monkeypatch.setattr(sys, "stderr", stderr)
+    assert cli.main(args) == 3
+    expected = plain.getvalue()
+    errors = stderr.getvalue()
+    json_bytes = (tmp_path / "domains.json").read_bytes()
+    assert "\033[" not in expected and "Summary" not in expected
+
+    terminal = Terminal()
+    monkeypatch.setattr(sys, "stdout", terminal)
+    stderr.seek(0)
+    stderr.truncate()
+    assert cli.main(args) == 3
+    assert "\033[32m✓ READY\033[0m" in terminal.getvalue()
+    assert "\033[1;31m✗ NOT READY\033[0m" in terminal.getvalue()
+    assert "\033[33m! ERROR\033[0m" in terminal.getvalue()
+    assert (tmp_path / "domains.json").read_bytes() == json_bytes
+    assert stderr.getvalue() == errors
+    terminal.seek(0)
+    terminal.truncate()
+    stderr.seek(0)
+    stderr.truncate()
+    if opt_out == "NO_COLOR":
+        monkeypatch.setenv("NO_COLOR", "1")
+    else:
+        args.append(opt_out)
+    assert cli.main(args) == 3
+    output = terminal.getvalue()
+    before, divider, after = output.partition("\n" + "─" * 40 + "\nSummary\n")
+    assert divider and "\033[" not in output
+    assert before + "".join(after.splitlines(keepends=True)[5:]) == expected
+    assert (tmp_path / "domains.json").read_bytes() == json_bytes
+    assert stderr.getvalue() == errors
