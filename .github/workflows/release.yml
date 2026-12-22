@@ -1,7 +1,8 @@
 name: Release
-# Starts when the maintainer publishes the draft release that release-please created with its tag (D27). A tag
-# created with GITHUB_TOKEN starts no workflow, so the trigger is the release, not the tag push. Fallback: run it
-# by hand on a tag (Actions, "Run workflow", use workflow from: the tag).
+# Started by release-please.yml on the new tag when the release pull request is merged (D38). A tag or a release
+# created with GITHUB_TOKEN starts no workflow, so release-please.yml starts this one with workflow_dispatch.
+# Fallbacks: a release published by hand, or run it by hand on a tag (Actions, "Run workflow", use workflow from:
+# the tag).
 on:
   release:
     types: [published]

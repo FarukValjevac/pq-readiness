@@ -156,13 +156,11 @@ Releases run from one pull request (D27), kept up to date by
    workflow also starts the required checks (`ci.yml`, `self-check.yml`) on the release branch, so they never wait
    for a workflow approval.
 2. The maintainer merges the release pull request once its required checks pass. It needs no review and no
-   workflow approval (D33), and it never merges by itself. That merge is the go for the release: release-please
-   creates the tag `vX.Y.Z` on the merge commit and a draft GitHub release with the notes (D31). Without the tag,
-   release-please would not find the previous release and would list the whole history again.
-3. The maintainer opens the draft on GitHub, ticks "Publish this Action to the GitHub Marketplace" and publishes
-   it.
-4. Publishing starts `.github/workflows/release.yml` (`release: published`; a tag created by a workflow starts no
-   workflow itself). It refuses a tag that differs from `version`, runs the tests,
+   workflow approval (D33), and it never merges by itself. That merge is the go for the release (D38): release-please
+   creates the tag `vX.Y.Z` on the merge commit and publishes the GitHub release with the notes. Nothing is
+   published by hand.
+3. The same workflow then starts `.github/workflows/release.yml` on the new tag (a tag or a release created by a
+   workflow starts no workflow itself). It refuses a tag that differs from `version`, runs the tests,
    publishes to [PyPI](https://pypi.org/project/pq-readiness/) with trusted publishing (no token), then checks that
    `uvx pq-readiness` installs the new version on Linux, Windows and, when a runner is free, macOS (D28).
    Finally it updates `Formula/pq-readiness.rb` in
@@ -170,11 +168,13 @@ Releases run from one pull request (D27), kept up to date by
    `resource` blocks while excluding dependencies supplied by Homebrew formulae. It commits the formula only when
    it changes, then verifies `brew install` and the installed version on Linux. No manual resource update is needed.
 
-The Marketplace step stays manual: GitHub documents only the web flow
+The Marketplace listing is the one manual step, and it is optional for a release: after the release is published,
+the maintainer edits it on GitHub and ticks "Publish this Action to the GitHub Marketplace". GitHub documents only
+the web flow
 ([Publishing actions in GitHub Marketplace](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace)),
 there is no API for it, and publishing needs the maintainer's two-factor sign-in and accepted Marketplace terms, so a
-workflow cannot do it. A release published without the box ticked is on PyPI and Homebrew but not shown as the
-listing's latest version; edit the release and tick the box to fix that.
+workflow cannot do it. Until the box is ticked, a release is on PyPI and Homebrew but not shown as the listing's
+latest version.
 
 The version has one source: `version` in `pyproject.toml`. Only the release pull request changes it, together with
 `uv.lock` and `.release-please-manifest.json` (a test checks that the three agree), and the tag is created on that
@@ -183,7 +183,7 @@ pull request's merge commit, so a tag cannot disagree with the version. `pq_read
 (`hatch-vcs`) was considered and not chosen: the Homebrew formula would need extra build dependencies, and
 release-please keeps the version in a file anyway.
 
-Agents never merge the release pull request, publish the draft or push a tag. If the release workflow did not start,
+Agents never merge the release pull request, publish a release or push a tag. If the release workflow did not start,
 run it by hand on the tag (Actions, Release, "Run workflow", use workflow from: the tag). The repository setting
 "Allow GitHub Actions to create and approve pull requests" must be on, or release-please cannot open its pull
 request.

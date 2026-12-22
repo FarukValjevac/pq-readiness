@@ -116,8 +116,8 @@ This makes D12 a setting, not only a habit.
 repositories. Every issue outside contributors can take carries `contributions welcome`, which welcomes everyone, also
 people who have contributed before; the small, easy ones also carry `good first issue`. This extends D17.
 
-**D27, 10 Dec 2026: Merging the release pull request is the go for a release.** Decided by Faruk, for both
-repositories; amends D21. From the next release on, a release starts from the release pull request that
+**D27, 10 Dec 2026: Merging the release pull request is the go for a release.** Amended by D38. Decided by Faruk,
+for both repositories; amends D21. From the next release on, a release starts from the release pull request that
 release-please keeps up to date. Merging it is Faruk's go: it creates a draft release with the notes, and Faruk
 publishes the draft, which creates the tag and lists the Action on the Marketplace. The tag is never pushed by an
 agent.
@@ -143,8 +143,9 @@ pull requests get auto-merge from a workflow; maintainer pull requests get it wh
 from external contributors after the maintainer's review. The release pull request is the exception: merging it
 stays Faruk's go (D27).
 
-**D31, 10 Dec 2026: release-please creates the tag with the draft release.** Decided by Faruk, for both
-repositories; replaces the tag step of D27. A draft release has no tag until it is published, so release-please did
+**D31, 10 Dec 2026: release-please creates the tag with the draft release.** Replaced by D38. Decided by Faruk,
+for both repositories; replaces the tag step of D27. A draft release has no tag until it is published, so
+release-please did
 not find the previous release and listed the whole history as new (release pull requests #253 and #258).
 Merging the release pull request now creates the tag and the draft release; Faruk publishes the draft, which starts
 the release workflow and lists the Action on the Marketplace. The tag is never pushed by an agent.
@@ -186,3 +187,10 @@ contributor himself, gives the final approval and merges it. `.github/CODEOWNERS
 so he has no write access and no review duty. Faruk is the only maintainer: he reviews, approves and merges every
 pull request and publishes every release (D21, D27). The `main` ruleset stays as in D33. Subhadip's contributions
 remain welcome like anyone's.
+
+**D38, 22 Dec 2026: Merging the release pull request publishes the release.** Decided by Faruk, for both
+repositories; amends D27 and replaces D31. Draft releases waited for a manual publish and were left for ten days
+(v1.10.2 and v1.11.0 to v1.16.0), so merged work did not reach users. release-please now publishes the release with
+its tag when the release pull request is merged, and starts `release.yml` on that tag; no draft is created. Merging
+the release pull request stays Faruk's own step and is never automated or left to an agent (D21). The Marketplace
+box is ticked by hand afterwards, because GitHub offers no API for it.
