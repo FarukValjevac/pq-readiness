@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.15.1](https://github.com/FarukValjevac/pq-readiness/compare/v1.15.0...v1.15.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* detect legacy TLS versions in C and C++ ([#319](https://github.com/FarukValjevac/pq-readiness/issues/319)) ([2635f31](https://github.com/FarukValjevac/pq-readiness/commit/2635f317338ee0354bf3b2c77903525638658c0a))
+* detect legacy TLS versions in database and Envoy configs ([#323](https://github.com/FarukValjevac/pq-readiness/issues/323)) ([39f1144](https://github.com/FarukValjevac/pq-readiness/commit/39f1144a7bedb6e544dbb49921f9956b27f7d0ab))
+* detect legacy TLS versions in Rust ([#322](https://github.com/FarukValjevac/pq-readiness/issues/322)) ([bf10a7e](https://github.com/FarukValjevac/pq-readiness/commit/bf10a7ed5e18aca574ed3af8adb8cf650ae48f70))
+
 ## [1.15.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.14.0...v1.15.0) (2026-12-17)
 
 
