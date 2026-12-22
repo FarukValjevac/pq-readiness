@@ -1,10 +1,12 @@
+import io
+import sys
 from datetime import UTC, datetime
 
 import pytest
 
-from pq_readiness import report
+from pq_readiness import report, style
 from pq_readiness.certs import CertificateInfo
-from pq_readiness.report import Verdict, assess, failed, render_terminal, worst
+from pq_readiness.report import Assessment, Verdict, assess, failed, render_terminal, worst
 from pq_readiness.tls import ProbeResult
 
 NOW = datetime(2026, 12, 5, tzinfo=UTC)
@@ -107,3 +109,68 @@ def test_ready_today_with_a_near_deadline_needs_action(monkeypatch: pytest.Monke
     md = report.render_markdown([a], NOW)
     assert "**Upcoming deadlines:**" in md
     assert "- **2027-03-15** (announced, verified on 2026-12-07):" in md
+
+
+class Terminal(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+@pytest.fixture
+def colors_allowed(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(style, "plain", False)
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(style, "_windows_ready", True)
+
+
+@pytest.mark.parametrize(
+    ("verdict", "code", "marker"),
+    [
+        (Verdict.READY, "32", "✓"),
+        (Verdict.ACTION_NEEDED, "33", "!"),
+        (Verdict.PARTLY_READY, "33", "!"),
+        (Verdict.NOT_READY, "1;31", "✗"),
+        (Verdict.ERROR, "33", "!"),
+    ],
+)
+def test_verdict_colors_and_symbols(
+    colors_allowed: None, monkeypatch: pytest.MonkeyPatch, verdict: Verdict, code: str, marker: str
+) -> None:
+    monkeypatch.setattr(sys, "stdout", Terminal())
+    output = render_terminal([Assessment("test.example", verdict, ["reason"])], NOW)
+    assert output == f"\033[1mtest.example\033[0m  \033[{code}m{marker} {verdict.label.upper()}\033[0m\n  - reason\n"
+
+
+def test_terminal_dims_dates_and_source(colors_allowed: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "stdout", Terminal())
+    ca = CertificateInfo("WE1", "Root", "ECDSA", "P-256", "ecdsa-with-SHA384", datetime(2029, 1, 1, tzinfo=UTC), True)
+    monkeypatch.setattr(report, "analyse_chain", lambda chain: [LEAF, ca])
+    a = assess(result("X25519MLKEM768"), today=NOW.date())
+    out = render_terminal([a], NOW)
+    assert "\033[33m! READY, ACTION NEEDED BY 2027-03-15\033[0m" in out
+    assert "\033[2m2027-03-15 (100 days, announced, verified on 2026-12-07)\033[0m" in out
+    assert "\033[2mvia python\033[0m" in out
+    assert "\033[2mexpires 2027-03-01 (86 days)\033[0m" in out
+
+
+def test_terminal_summary_counts_all_verdicts(colors_allowed: None, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "stdout", Terminal())
+    assessments = [Assessment("test.example", verdict, []) for verdict in Verdict]
+    assessments.append(Assessment("second.example", Verdict.READY, []))
+    output = render_terminal(assessments, NOW)
+    summary = output.split("\n" + "─" * 40 + "\nSummary\n")[1]
+    assert summary == (
+        "\033[32m  ready:                 2\033[0m\n"
+        "\033[33m  ready, action needed:  1\033[0m\n"
+        "\033[33m  partly ready:          1\033[0m\n"
+        "\033[1;31m  not ready:             1\033[0m\n"
+        "\033[33m  error:                 1\033[0m\n"
+    )
+
+
+def test_plain_render_preserves_previous_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sys, "stdout", io.StringIO())
+    assessments = [Assessment("one.example", Verdict.READY, ["first"]), failed("down.example", "unreachable")]
+    assert (
+        render_terminal(assessments, NOW) == "one.example  READY\n  - first\n\ndown.example  ERROR\n  - unreachable\n"
+    )

@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import sys
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from enum import IntEnum
 
-from . import agility
+from . import agility, style
 from .certs import CertificateInfo, analyse_chain
 from .deadlines import Deadline, upcoming_for_algorithm, upcoming_for_certificates, upcoming_for_key
 from .keys import LEAK_FIX, KeyItem
@@ -97,10 +99,19 @@ def worst(assessments: list[Assessment]) -> Verdict:
     return max((a.verdict for a in assessments), default=Verdict.READY)
 
 
+_VERDICT_STYLE = {
+    Verdict.READY: ("ok", "ok"),
+    Verdict.ACTION_NEEDED: ("medium", "warning"),
+    Verdict.PARTLY_READY: ("medium", "warning"),
+    Verdict.NOT_READY: ("high", "action"),
+    Verdict.ERROR: ("medium", "warning"),
+}
+
+
 def _certificate_line(cert: CertificateInfo, index: int, now: datetime) -> str:
     role = "leaf" if index == 0 else ("CA" if cert.is_ca else "chain")
     vulnerable = "  quantum-vulnerable" if cert.quantum_vulnerable else ""
-    expiry = f"expires {cert.not_after:%Y-%m-%d} ({cert.days_left(now)} days)"
+    expiry = style.color(f"expires {cert.not_after:%Y-%m-%d} ({cert.days_left(now)} days)", "dim")
     return (
         f"{role:5}  {cert.subject}  {cert.key_type} {cert.key_detail}  {cert.signature_algorithm}  {expiry}{vulnerable}"
     )
@@ -110,19 +121,29 @@ def render_terminal(assessments: list[Assessment], now: datetime | None = None) 
     now = now or datetime.now(UTC)
     lines: list[str] = []
     for a in assessments:
-        lines.append(f"{a.target}  {a.verdict_text.upper()}")
+        color, marker = _VERDICT_STYLE[a.verdict]
+        verdict_text = style.color(style.symbol(marker) + a.verdict_text.upper(), color)
+        lines.append(f"{style.color(a.target, 'bold')}  {verdict_text}")
         if a.probe:
             p = a.probe
-            lines.append(f"  TLS     {p.tls_version}  {p.group or '?'}  ({p.group_kind})  via {p.method}")
+            source = style.color(f"via {p.method}", "dim")
+            lines.append(f"  TLS     {p.tls_version}  {p.group or '?'}  ({p.group_kind})  {source}")
         lines += [f"  cert   {_certificate_line(c, i, now)}" for i, c in enumerate(a.certificates)]
         today = now.date()
         for d, cert in a.upcoming:
             verified = f"verified on {d.last_verified.isoformat()}"
-            when = f"{d.date.isoformat()} ({d.days_left(today)} days, {d.status}, {verified})"
+            when = style.color(f"{d.date.isoformat()} ({d.days_left(today)} days, {d.status}, {verified})", "dim")
             lines.append(f"  upcoming {when}  {d.title}: {cert.subject} ({cert.key_type} {cert.key_detail})")
             lines.append(f"           fix: {d.fix}")
         lines += [f"  - {reason}" for reason in a.reasons]
         lines.append("")
+    # Like the repository summary, keep this block terminal-only, independent of the color opt-out.
+    if len(assessments) > 1 and sys.stdout.isatty():
+        counts = Counter(a.verdict for a in assessments)
+        lines += ["─" * 40, "Summary"]
+        for verdict in Verdict:
+            color, _ = _VERDICT_STYLE[verdict]
+            lines.append(style.color(f"  {verdict.label + ':':22} {counts[verdict]}", color))
     return "\n".join(lines).rstrip() + "\n"
 
 
