@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.16.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.15.1...v1.16.0) (2026-12-22)
+
+
+### Features
+
+* color domain verdicts in the terminal ([#325](https://github.com/FarukValjevac/pq-readiness/issues/325)) ([1e5d280](https://github.com/FarukValjevac/pq-readiness/commit/1e5d28066ee07ff3ba3f255f86514405fe3e7aae))
+
+
+### Bug Fixes
+
+* detect classical key exchange in C and C++ ([#324](https://github.com/FarukValjevac/pq-readiness/issues/324)) ([cf14557](https://github.com/FarukValjevac/pq-readiness/commit/cf14557c5bfd1956bf28689b91630daf7a21b8eb))
+
 ## [1.15.1](https://github.com/FarukValjevac/pq-readiness/compare/v1.15.0...v1.15.1) (2026-12-22)
 
 
