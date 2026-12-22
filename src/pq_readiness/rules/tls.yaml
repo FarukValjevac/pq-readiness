@@ -46,6 +46,11 @@
         \+?(?:all|TLSv1\.2)(?:\s++(?!-(?:all|TLSv1\.2)(?=\s|$))[+-]\S++)*+
       )\s*$
     - '^\s*(?:ssl-default-bind-options|ssl-default-server-options|bind|server|default-server)\s+(?:[^#]*?\s+)?ssl-min-ver\s+TLSv1\.[012](?=\s|#|$)'
+    # PostgreSQL protocol bounds, MySQL/MariaDB protocol lists, and Envoy YAML enum values.
+    # The list pattern only consumes comma-separated version tokens, never trailing comments.
+    - '^\s*ssl_m(?:in|ax)_protocol_version\s*=\s*''?TLSv1(?:\.[012])?(?=\s|''|#|$)'
+    - '(?i)^\s*tls[_-]version\s*=\s*["'']?(?:TLSv1(?:\.[0123])?\s*,\s*)*TLSv1(?:\.[012])?(?=\s|,|["'']|#|;|$)'
+    - '^\s*(?:-\s+)?tls_m(?:in|ax)imum_protocol_version\s*:\s*["'']?TLSv1_[012](?=\s|["'']|#|$)'
   fix: Post-quantum key exchange needs TLS 1.3. Require TLS 1.3 where clients allow it.
 - id: tls-hybrid-not-first
   title: Hybrid post-quantum group offered after a classical group
