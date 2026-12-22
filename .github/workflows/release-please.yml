@@ -1,6 +1,6 @@
 name: Release pull request
 # Keeps one "chore: release x.y.z" pull request up to date with the merged feat: and fix: commits. Merging it
-# creates a draft GitHub release; publishing the draft creates the tag, which starts release.yml (D27).
+# publishes the GitHub release with its tag and starts release.yml on that tag (D38).
 on:
   push:
     branches: [main]
@@ -13,10 +13,10 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     permissions:
-      contents: write # the release branch and the draft release
+      contents: write # the release branch, the tag and the release
       pull-requests: write # the release pull request
       issues: write # its autorelease labels
-      actions: write # starts the required checks below
+      actions: write # starts the required checks and the release workflow below
     steps:
       - id: release
         uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
@@ -36,3 +36,12 @@ jobs:
           branch=$(jq -r '.headBranchName' <<<"$PR")
           gh workflow run ci.yml -R "$REPO" --ref "$branch"
           gh workflow run self-check.yml -R "$REPO" --ref "$branch"
+      # A release published with GITHUB_TOKEN starts no workflow either, so release.yml is started here on the new
+      # tag. It then runs as its own workflow, which is what PyPI's trusted publisher checks.
+      - name: Start the release workflow on the new tag
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: gh workflow run release.yml -R "$REPO" --ref "$TAG"

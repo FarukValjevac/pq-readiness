@@ -81,9 +81,9 @@ shows by when things must change and imports this repository's deadlines.
 - `docs/material/` is ignored by Git on purpose; do not add it.
 - **Releases run from the release pull request** that release-please keeps up to date (D27, CONTRIBUTING,
   Releases). Never edit `version` in `pyproject.toml` or `uv.lock`, the README's Action version or a released
-  `CHANGELOG.md` section by hand: release-please writes them. Merging that pull request creates a draft release;
-  the maintainer publishes it, which creates the `v*` tag that publishes to PyPI (`release.yml`). Never merge the
-  release pull request, publish a release or push a tag: ask the maintainer and wait (D21, D27).
+  `CHANGELOG.md` section by hand: release-please writes them. Merging that pull request publishes the release:
+  it creates the `v*` tag and starts `release.yml`, which uploads to PyPI (D38). Never merge the release pull
+  request, publish a release or push a tag: ask the maintainer and wait (D21, D27).
 
 ## Definition of done
 
