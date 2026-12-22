@@ -179,7 +179,8 @@ Report written to reports/my-app-report.md
 
 Static TLS checks include Apache httpd and HAProxy configuration for legacy protocols and classical-only groups,
 and OpenSSL legacy protocol settings in C and C++ sources and headers. They also flag legacy
-protocol versions in Rust code using the openssl, native-tls and rustls crates.
+protocol versions in Rust code using the openssl, native-tls and rustls crates, as well as PostgreSQL, MySQL,
+MariaDB and Envoy configuration.
 
 No findings is a good result: most application code doesn't use cryptography directly; TLS is usually handled by
 the hosting and the libraries.
