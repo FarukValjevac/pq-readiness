@@ -22,7 +22,7 @@
   algorithm: TLS
   category: protocol
   severity: medium
-  files: ["*.conf", "nginx*", "httpd*", "apache2*", "haproxy*", "*.cfg", "*.cnf", "*.py", "*.js", "*.ts", "*.go", "*.java", "*.scala", "*.groovy", "*.kt", "*.cs", "*.yaml", "*.yml", "*.rb", "*.php", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp"]
+  files: ["*.conf", "nginx*", "httpd*", "apache2*", "haproxy*", "*.cfg", "*.cnf", "*.py", "*.js", "*.ts", "*.go", "*.java", "*.scala", "*.groovy", "*.kt", "*.cs", "*.yaml", "*.yml", "*.rb", "*.php", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp", "*.rs"]
   patterns:
     - 'ssl_protocols\s[^;]*TLSv1(\.[012])?(?![.\d])'
     - '\b(PROTOCOL_TLSv1(_[12])?|TLSVersion\.TLSv1(_[12])?|VersionTLS1[012]|SslProtocols\.Tls1[12]?\b|TLSv1_2_method)'
@@ -31,6 +31,9 @@
     - '\b(CURL_SSLVERSION_TLSv1(_[012])?|STREAM_CRYPTO_METHOD_TLSv1_[012]_(CLIENT|SERVER))\b'
     # OpenSSL per-context and per-connection protocol bounds.
     - '\bSSL(?:_CTX)?_set_(?:min|max)_proto_version\s*\([^,]+,\s*TLS1(?:_[12])?_VERSION\b'
+    - '\bSslVersion::TLS1(?:_[12])?\b'
+    - '\bProtocol::Tlsv1[012]\b'
+    - '\bversion::TLS12\b'
     # Bare Apache protocol names replace the set; + adds and - removes.
     # For each old version, find its last enabling token with no later reset or removal.
     - >-
