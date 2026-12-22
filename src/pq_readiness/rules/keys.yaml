@@ -51,7 +51,7 @@
   algorithm: ECDH
   category: key-exchange
   severity: high
-  files: ["*.py", "*.js", "*.ts", "*.java", "*.scala", "*.groovy", "*.kt", "*.cs", "*.go", "*.swift", "*.rb", "*.php", "*.rs"]
+  files: ["*.py", "*.js", "*.ts", "*.java", "*.scala", "*.groovy", "*.kt", "*.cs", "*.go", "*.swift", "*.rb", "*.php", "*.rs", "*.c", "*.h", "*.cc", "*.cpp", "*.hpp"]
   patterns:
     - 'create(ECDH|DiffieHellman)\('
     - 'KeyAgreement\.getInstance\(\s*"(ECDH|DH|X25519|XDH)"'
@@ -65,4 +65,7 @@
     - '\bopenssl_pkey_derive\s*\('
     - '\bEphemeralSecret::random(?:_from_rng)?\s*\('
     - '\bEphemeralPrivateKey::generate\s*\('
+    - '\bECDH_compute_key\s*\('
+    - '\bDH_(?:generate|compute)_key\s*\('
+    - '\bEVP_PKEY_CTX_new_id\s*\(\s*EVP_PKEY_(?:X25519|X448|DH)\b'
   fix: Data protected by a classical key exchange can be recorded now and decrypted later. Use a hybrid ML-KEM exchange (X25519MLKEM768).

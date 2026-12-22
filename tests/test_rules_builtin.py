@@ -103,6 +103,42 @@ CASES: list[tuple[str, str, str, str]] = [
     ),
     (
         "ecdh-dh-key-exchange",
+        "kex.c",
+        "ECDH_compute_key(secret, len, pub, key, NULL);",
+        "custom_ECDH_compute_key(secret, len, pub, key, NULL);",
+    ),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.h",
+        "DH_generate_key(dh);",
+        "DH_free(dh);",
+    ),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.cc",
+        "ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_X25519, NULL);",
+        "ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_HKDF, NULL);",
+    ),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.cpp",
+        "DH_compute_key (secret, pub, dh);",
+        "custom_DH_compute_key(secret, pub, dh);",
+    ),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.hpp",
+        "ctx = EVP_PKEY_CTX_new_id ( EVP_PKEY_X448, nullptr);",
+        "ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_X448_CUSTOM, nullptr);",
+    ),
+    (
+        "ecdh-dh-key-exchange",
+        "kex.cpp",
+        "ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_DH, nullptr);",
+        "ctx = EVP_PKEY_CTX_new_id(EVP_PKEY_DSA, nullptr);",
+    ),
+    (
+        "ecdh-dh-key-exchange",
         "kex.rs",
         "let secret = EphemeralSecret::random_from_rng(OsRng);",
         "let secret = MlKem768::generate(&mut rng);",
