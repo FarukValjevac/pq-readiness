@@ -157,6 +157,8 @@ def _probe_python(host: str, port: int, timeout: float) -> ProbeResult:
             raise ProbeError(f"{host}:{port} did not answer within {timeout:g} s") from error
         except socket.gaierror as error:
             raise ProbeError(f"{host} could not be resolved") from error
+        except UnicodeError as error:
+            raise ProbeError(f"Not a valid host: {host!r}") from error
         except (ssl.SSLError, OSError) as error:
             raise ProbeError(f"TLS handshake with {host}:{port} failed: {error}") from error
     raise ProbeError(f"TLS handshake with {host}:{port} failed")
