@@ -136,6 +136,32 @@ def test_go_sum_is_read_only_without_go_mod(tmp_path: Path) -> None:
     assert list(_packages(tmp_path / "go.sum")) == []
 
 
+def test_requirements_extras_and_plain_pins(tmp_path: Path) -> None:
+    requirements = tmp_path / "requirements-dev.txt"
+    requirements.write_text(
+        "cryptography[ssh]==40.0.0\n"
+        "name[a,b]==1.0\n"
+        "  PyJWT [ crypto, another_extra ] == 2.8.0 ; python_version >= '3.12'\n"
+        "rsa==4.9 # unchanged plain pin\n"
+        "ignored[extra]>=1.0\n"
+        "# commented[extra]==1.0\n"
+        "malformed[one,]==1.0\n"
+        "unclosed[one==1.0\n"
+        "broken[one,\nother]==1.0\n"
+    )
+    assert list(_packages(requirements)) == [
+        ("pypi", "cryptography", "40.0.0"),
+        ("pypi", "name", "1.0"),
+        ("pypi", "PyJWT", "2.8.0"),
+        ("pypi", "rsa", "4.9"),
+    ]
+    assert {(lib.name, lib.version, lib.file) for lib in find_libraries(tmp_path)} == {
+        ("cryptography", "40.0.0", "requirements-dev.txt"),
+        ("PyJWT", "2.8.0", "requirements-dev.txt"),
+        ("rsa", "4.9", "requirements-dev.txt"),
+    }
+
+
 def test_broken_lockfiles_are_skipped(tmp_path: Path) -> None:
     (tmp_path / "pnpm-lock.yaml").write_text("packages: [unclosed")
     (tmp_path / "bun.lock").write_text('{"packages": {"jose": ["jose@6.1.0",')
