@@ -201,3 +201,15 @@ pq-readiness; completes D30. After approving, Faruk still had to merge by hand.
 its checks pass. A commit pushed after the approval needs a new one, and withdrawing the approval stops the
 merge. The release pull request is left out: Faruk merges it himself, and everything after that merge is automatic
 (D38).
+
+**D40, 24 Dec 2026: Approving the release pull request publishes the release.** Decided by Faruk, for pq-readiness;
+amends D27, D38 and D39. Faruk approved the release pull request and then also merged it by hand. Now his approving
+review is the only manual step: `.github/workflows/merge-approved.yml` merges the release pull request when its newest
+commit is approved, `check` and `scan` are green, and release-please is done with the newest commit on `main`. Tag,
+release and PyPI upload follow as in D38. An agent never gives that approval (D21).
+
+**D41, 24 Dec 2026: An agent merges the reviewed release pull request.** Decided by Faruk; amends D21, D27, D38 and
+D40. A finished release no longer waits for Faruk: an agent merges the release pull request once it has been reviewed,
+every check on its newest commit is green and release-please is done with the newest commit on `main`. Tag, release and
+PyPI upload follow as in D38. Faruk's approving review still merges it too (D40). Nobody pushes a tag or publishes a
+release by hand.

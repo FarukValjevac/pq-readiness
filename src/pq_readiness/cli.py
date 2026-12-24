@@ -215,7 +215,17 @@ def check_repo(args: argparse.Namespace) -> int:
     if not path.is_dir():
         print(f"{path} is not a folder", file=sys.stderr)
         return 2
-    findings = rank(scan(path, load_rules(args.rules), args.exclude))
+    try:
+        accepted = baseline.read(known) if known else set()
+    except (OSError, ValueError) as error:
+        print(f"cannot read baseline {known}: {error}".splitlines()[0], file=sys.stderr)
+        return 2
+    try:
+        rules = load_rules(args.rules)
+    except (OSError, ValueError) as error:
+        print(f"cannot load rules: {error}".splitlines()[0], file=sys.stderr)
+        return 2
+    findings = rank(scan(path, rules, args.exclude))
     section = ""
     for f in findings:
         if f.rule.category != section:
@@ -329,7 +339,6 @@ def check_repo(args: argparse.Namespace) -> int:
         print(f"Baseline with {count} item(s) written to {write_baseline}")
         return 0
     if known:
-        accepted = baseline.read(known)
         new = [f for f in findings if baseline.fingerprint(f) not in accepted]
         new_libs = [lib for lib in action if baseline.fingerprint(lib) not in accepted]
         new_keys = [k for k in leaks if baseline.fingerprint(k) not in accepted]
