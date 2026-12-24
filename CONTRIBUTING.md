@@ -141,7 +141,8 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
   auto-merge from `.github/workflows/dependabot-auto-merge.yml`. An external contributor's pull request is merged by
   `.github/workflows/merge-approved.yml`, which starts after reviews and checks, once the maintainer approved its
   newest commit and all checks pass (D39). A commit pushed after the approval needs a new one, and withdrawing the
-  approval stops the merge. The release pull request merges the same way: approving it is the go for a release (D40).
+  approval stops the merge. The release pull request merges the same way, or an agent merges it after a
+  review (D40, D41).
 - Never expose a secret: no tokens, keys, passwords, `.env` contents, private repository names, local paths or
   private contact data in code, tests, docs, commits, issues, pull requests or pasted logs. Test data uses made-up
   values. If you find a secret, do not repeat it anywhere; report it privately as [SECURITY.md](SECURITY.md)
@@ -157,9 +158,10 @@ Releases run from one pull request (D27), kept up to date by
    (between the `x-release-please` markers). `feat:` raises the minor version, `fix:` the patch version. The same
    workflow also starts the required checks (`ci.yml`, `self-check.yml`) on the release branch, so they never wait
    for a workflow approval.
-2. The maintainer approves the release pull request. That approval is the go for the release (D40):
-   `.github/workflows/merge-approved.yml` merges it once `check` and `scan` pass and release-please is done with the
-   newest commit on `main`. When the pull request changes after the approval, it needs a new one. Then release-please
+2. An agent reviews the release pull request (the version and the changelog match what was merged since the last
+   release) and squash-merges it once every check on its newest commit is green and release-please is done with the
+   newest commit on `main` (D41). The maintainer's approval is the other way: `.github/workflows/merge-approved.yml`
+   then merges it under the same conditions (D40), and a change after the approval needs a new one. Then release-please
    creates the tag `vX.Y.Z` on the merge commit and publishes the GitHub release with the notes. Nothing is
    published by hand.
 3. The same workflow then starts `.github/workflows/release.yml` on the new tag (a tag or a release created by a
@@ -186,10 +188,10 @@ pull request's merge commit, so a tag cannot disagree with the version. `pq_read
 (`hatch-vcs`) was considered and not chosen: the Homebrew formula would need extra build dependencies, and
 release-please keeps the version in a file anyway.
 
-Agents never approve or merge the release pull request, publish a release or push a tag. If the release workflow did
-not start, run it by hand on the tag (Actions, Release, "Run workflow", use workflow from: the tag). The repository setting
-"Allow GitHub Actions to create and approve pull requests" must be on, or release-please cannot open its pull
-request.
+Agents never merge the release pull request on a red or running check, and never push a tag or publish a release by
+hand. If the release workflow did not start, run it by hand on the tag (Actions, Release, "Run workflow", use
+workflow from: the tag). The repository setting "Allow GitHub Actions to create and approve pull requests" must be
+on, or release-please cannot open its pull request.
 
 PyPI never accepts the same version twice. A fix after a release is a new version, never a moved tag. The one
 exception: if the workflow refused the tag because it differs from `version`, nothing was published. Then delete the
@@ -225,8 +227,7 @@ unexplained diffs, claims without sources, tests that do not run) will get chang
 
 [@FarukValjevac](https://github.com/FarukValjevac) maintains pq-readiness: he decides the direction and the
 interfaces, reviews and approves every pull request and merges it, publishes releases and owns the repository
-settings (D37). Only he approves the "chore: release x.y.z" pull request, pushes a tag or publishes a release
-(D21, D40).
+settings (D37). His agents merge the "chore: release x.y.z" pull request once it is reviewed and green (D41).
 
 ## Reporting issues
 

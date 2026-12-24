@@ -82,9 +82,10 @@ shows by when things must change and imports this repository's deadlines.
 - **Releases run from the release pull request** that release-please keeps up to date (D27, CONTRIBUTING,
   Releases). Never edit `version` in `pyproject.toml` or `uv.lock`, the README's Action version or a released
   `CHANGELOG.md` section by hand: release-please writes them. Merging that pull request publishes the release:
-  it creates the `v*` tag and starts `release.yml`, which uploads to PyPI (D38). The maintainer's
-  approving review merges it (D40). Never approve or merge the release pull request, publish a release or push a
-  tag: ask the maintainer and wait (D21, D27).
+  it creates the `v*` tag and starts `release.yml`, which uploads to PyPI (D38). An agent
+  squash-merges it once it has been reviewed and every check on its newest commit is green; the maintainer's approving
+  review merges it too (D40, D41). Never merge it on a red or running check, and never push a tag or publish a release
+  by hand.
 
 ## Definition of done
 
