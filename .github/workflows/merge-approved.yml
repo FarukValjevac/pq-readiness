@@ -1,0 +1,63 @@
+name: Merge approved pull requests
+# Merges (squash) every open pull request whose newest commit the maintainer approved and whose checks pass
+# (D39). It runs on a schedule because a review on a pull request from a fork only gets a read-only token. It merges
+# directly instead of turning on auto-merge, so withdrawing the approval always stops the merge. The release pull
+# request is left out: merging it is the maintainer's go for a release (D27, D38).
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: merge-approved
+  cancel-in-progress: false
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write # starts the workflows on main below
+    steps:
+      - name: Merge approved pull requests with passing checks
+        shell: bash # with pipefail, so a failed request is never read as "not approved"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MAINTAINER: ${{ github.repository_owner }}
+        run: |
+          pulls=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" --jq '.[]
+            | select(.draft == false)
+            | select(.user.login != "github-actions[bot]")
+            | select(.head.ref | startswith("release-please--") | not)
+            | "\(.number) \(.head.sha)"')
+          merged=0
+          while read -r number sha; do
+            [ -n "$number" ] || continue
+            # The maintainer's latest verdict counts, and only for the commit it was given on. Comments are no verdict.
+            verdict=$(gh api --paginate "repos/$REPO/pulls/$number/reviews?per_page=100" --jq '.[]
+              | select(.user.login == env.MAINTAINER and .state != "COMMENTED" and .state != "PENDING")
+              | "\(.state) \(.commit_id)"' | tail -n 1) || { echo "::warning::Could not read #$number"; continue; }
+            [ "$verdict" = "APPROVED $sha" ] || continue
+            # "clean" means no conflict and no check open or red, also none that is not required.
+            state=$(gh api "repos/$REPO/pulls/$number" --jq .mergeable_state) || state=unreadable
+            if [ "$state" != clean ]; then
+              echo "#$number is approved but cannot merge yet ($state)"
+              continue
+            fi
+            if gh pr merge "$number" -R "$REPO" --squash --match-head-commit "$sha"; then
+              echo "Merged #$number"
+              merged=1
+            else
+              echo "::warning::Could not merge #$number; merge it by hand"
+            fi
+          done <<<"$pulls"
+          # A merge made with GITHUB_TOKEN starts no push workflow, so they are started here.
+          if [ "$merged" -eq 1 ]; then
+            failed=0
+            for workflow in release-please.yml ci.yml self-check.yml codeql.yml; do
+              gh workflow run "$workflow" -R "$REPO" --ref main || failed=1
+            done
+            exit "$failed"
+          fi
