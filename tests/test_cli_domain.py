@@ -1,12 +1,14 @@
 import io
 import json
+import socket
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Never
 
 import pytest
 
-from pq_readiness import cli, joint, report, style
+from pq_readiness import cli, joint, report, style, tls
 from pq_readiness.tls import ProbeError, ProbeResult
 
 
@@ -36,6 +38,33 @@ def test_not_ready_domain_exits_one(capsys: pytest.CaptureFixture[str]) -> None:
 def test_unreachable_domain_exits_three(capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["domain", "classic.example", "down.example"]) == 3
     assert "down.example  ERROR" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("bad_host", ["a..example", "a" * 64 + ".example"])
+def test_malformed_host_from_file_preserves_other_results(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, bad_host: str
+) -> None:
+    def connect(address: tuple[str, int], timeout: float) -> Never:
+        address[0].encode("idna")  # the same encoding failure as socket.create_connection, without DNS
+        pytest.fail("unexpected network request")
+
+    def probe(target: str) -> ProbeResult:
+        return tls.probe(target) if target == bad_host else fake_probe(target)
+
+    monkeypatch.setattr(socket, "create_connection", connect)
+    monkeypatch.setattr(cli, "probe", probe)
+    hosts = tmp_path / "hosts.txt"
+    hosts.write_text(f"pq.example\n{bad_host}\nclassic.example\n")
+    assert cli.main(["domain", "--hosts-file", str(hosts), "--out", str(tmp_path)]) == 3
+    out = capsys.readouterr().out
+    assert "pq.example:443  READY" in out
+    assert f"{bad_host}  ERROR" in out
+    assert "Not a valid host" in out
+    assert "classic.example:443  NOT READY" in out
+    report_text = (tmp_path / "domains-report.md").read_text()
+    assert "| pq.example:443 | **ready** |" in report_text
+    assert f"| {bad_host} | **error** |" in report_text
+    assert "| classic.example:443 | **not ready** |" in report_text
 
 
 def test_markdown_file_is_written(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
