@@ -79,7 +79,8 @@ and symbols, and checking multiple domains ends with a summary by verdict. Use `
 turn off the colors and symbols; redirected output is unchanged.
 
 For many domains, list them in a file, one per line (`host` or `host:port`; blank lines and `#` comments are
-ignored), and check them all in one run with one combined report. Several handshakes run at the same time:
+ignored), and check them all in one run with one combined report. An invalid host is reported as an error without
+stopping the other checks. Several handshakes run at the same time:
 
 ```sh
 pq-readiness domain --hosts-file domains.txt --json
