@@ -1,5 +1,7 @@
+import io
 from pathlib import Path
 from typing import Never
+from urllib.error import URLError
 
 import pytest
 
@@ -119,6 +121,121 @@ def test_invalid_config_fails_before_scan(
     assert len(captured.err.splitlines()) == 1
     assert str(config) in captured.err
     assert not out.exists()
+
+
+SAMPLE_APP = Path(__file__).parent / "fixtures" / "sample-app"
+
+
+@pytest.mark.parametrize(
+    ("answer", "reason"),
+    [
+        (b'{"error": {"message": "ANSWER-TEXT"}}', "the model's answer has no text message"),
+        (b'{"choices": [], "id": "ANSWER-TEXT"}', "the model's answer has no text message"),
+        (
+            b'{"choices": [{"message": {"content": null, "refusal": "ANSWER-TEXT"}}]}',
+            "the model's answer has no text message",
+        ),
+        (b'["ANSWER-TEXT"]', "the model's answer has no text message"),
+        (b"<html>\nANSWER-TEXT\n</html>", "the model's answer is not JSON"),
+        (b'{"choices": "ANSWER-TEXT \xff"}', "the model's answer is not JSON"),
+        (b"[" * 200_000, "the model's answer is not JSON"),
+        (b'{"choices": [{"message": {"content": " \\n"}}]}', "the model's answer has no text message"),
+    ],
+    ids=[
+        "no choices",
+        "empty choices",
+        "null content",
+        "not an object",
+        "not JSON",
+        "not UTF-8",
+        "nested too deeply",
+        "blank content",
+    ],
+)
+def test_unexpected_plan_answer_does_not_stop_the_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, answer: bytes, reason: str
+) -> None:
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: io.BytesIO(answer))
+    base, plan_file = tmp_path / "b.json", tmp_path / "plan.md"
+    main(["repo", str(SAMPLE_APP), "--write-baseline", str(base)])
+    capsys.readouterr()
+
+    assert main(["repo", str(SAMPLE_APP), "--plan", str(plan_file)]) == 1
+    without_baseline = capsys.readouterr()
+    assert main(["repo", str(SAMPLE_APP), "--plan", str(plan_file), "--baseline", str(base)]) == 0
+    with_baseline = capsys.readouterr()
+
+    message = f"Migration plan failed: {reason}. Check PQ_LLM_BASE_URL and PQ_LLM_MODEL.\n"
+    assert without_baseline.err == with_baseline.err == message
+    assert "finding(s) in code" in without_baseline.out
+    assert "0 new item(s) compared with the baseline" in with_baseline.out
+    assert not plan_file.exists()
+
+
+class FakeSocket(io.BytesIO):
+    """A connection that takes any request and answers with fixed bytes."""
+
+    def setsockopt(self, *args: object) -> None: ...
+
+    def sendall(self, data: bytes) -> None: ...
+
+    def makefile(self, mode: str) -> io.BytesIO:
+        return io.BytesIO(self.getvalue())
+
+
+@pytest.mark.parametrize(
+    ("raw", "message"),
+    [
+        (
+            b'HTTP/1.1 200 OK\r\nContent-Length: 500\r\n\r\n{"choices": "ANSWER-TEXT',
+            "no valid HTTP answer from the model endpoint. Check PQ_LLM_BASE_URL and PQ_LLM_MODEL.",
+        ),
+        (
+            b"ANSWER-TEXT\r\n",
+            "no valid HTTP answer from the model endpoint. Check PQ_LLM_BASE_URL and PQ_LLM_MODEL.",
+        ),
+        (
+            b"",
+            "Remote end closed connection without response. Is the model endpoint running? See PQ_LLM_BASE_URL.",
+        ),
+    ],
+    ids=["breaks off", "not HTTP", "closed without an answer"],
+)
+def test_broken_plan_connection_does_not_stop_the_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch, raw: bytes, message: str
+) -> None:
+    monkeypatch.setenv("PQ_LLM_BASE_URL", "http://localhost:11434/v1")
+    monkeypatch.setattr("socket.create_connection", lambda *args, **kwargs: FakeSocket(raw))
+    plan_file = tmp_path / "plan.md"
+    assert main(["repo", str(SAMPLE_APP), "--plan", str(plan_file)]) == 1
+    output = capsys.readouterr()
+    assert output.err == f"Migration plan failed: {message}\n"
+    assert "finding(s) in code" in output.out
+    assert not plan_file.exists()
+
+
+def test_plan_with_a_lone_surrogate_is_written(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    answer = b'{"choices": [{"message": {"content": "1. Replace \\ud800 it"}}]}'
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: io.BytesIO(answer))
+    plan_file = tmp_path / "plan.md"
+    assert main(["repo", str(SAMPLE_APP), "--plan", str(plan_file)]) == 1
+    assert plan_file.read_text(encoding="utf-8").startswith("1. Replace ? it\n")
+
+
+def test_unreachable_plan_endpoint_does_not_stop_the_run(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def unreachable(*args: object, **kwargs: object) -> Never:
+        raise URLError("connection refused")
+
+    monkeypatch.setattr("urllib.request.urlopen", unreachable)
+    plan_file = tmp_path / "plan.md"
+    assert main(["repo", str(SAMPLE_APP), "--plan", str(plan_file)]) == 1
+    assert capsys.readouterr().err == (
+        "Migration plan failed: <urlopen error connection refused>. "
+        "Is the model endpoint running? See PQ_LLM_BASE_URL.\n"
+    )
+    assert not plan_file.exists()
 
 
 def test_plain_run_keeps_git_clean(tmp_path: Path) -> None:
