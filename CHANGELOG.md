@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.17.1](https://github.com/FarukValjevac/pq-readiness/compare/v1.17.0...v1.17.1) (2026-12-24)
+
+
+### Bug Fixes
+
+* find npm libraries installed under an alias ([#357](https://github.com/FarukValjevac/pq-readiness/issues/357)) ([499c675](https://github.com/FarukValjevac/pq-readiness/commit/499c675990e04e2e32f05c3a6ffe07c539e7293a))
+* recognize pinned requirements with extras ([#344](https://github.com/FarukValjevac/pq-readiness/issues/344)) ([8c30326](https://github.com/FarukValjevac/pq-readiness/commit/8c30326fc5f16f38f3be1e001e16ea3ce43d8bb8))
+* report a JWK with an unusable name as unreadable ([#356](https://github.com/FarukValjevac/pq-readiness/issues/356)) ([2368000](https://github.com/FarukValjevac/pq-readiness/commit/2368000a4cc80e44e7f47655745317ef08158b19))
+
 ## [1.17.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.16.1...v1.17.0) (2026-12-24)
 
 
