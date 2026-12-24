@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from fnmatch import fnmatchcase
 from pathlib import Path
 
+from .progress import Progress
 from .rules import Rule
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", "__pycache__", "dist", "build", "target", "bin", "obj", ".idea"}
@@ -54,14 +55,22 @@ def files(root: Path, binary: bool = False, exclude: Sequence[str] = ()) -> Iter
         yield path
 
 
-def scan(root: Path, rules: list[Rule], exclude: Sequence[str] = ()) -> list[Finding]:
+def scan(root: Path, rules: list[Rule], exclude: Sequence[str] = (), progress: Progress | None = None) -> list[Finding]:
+    """Findings in the files under root; `progress` gets the number of files done and the total before each file."""
     findings: list[Finding] = []
-    for path in files(root, exclude=exclude):
+    paths = list(files(root, exclude=exclude))
+    for done, path in enumerate(paths):
+        if progress:
+            progress(done, len(paths))
         active = [r for r in rules if r.applies_to(path)]
         if not active:
             continue
+        try:
+            lines = path.read_text(errors="replace").splitlines()
+        except FileNotFoundError:  # deleted since the files were listed
+            continue
         rel = path.relative_to(root).as_posix()
-        for number, text in enumerate(path.read_text(errors="replace").splitlines(), 1):
+        for number, text in enumerate(lines, 1):
             for rule in active:
                 if any(p.search(text) for p in rule.patterns):
                     findings.append(Finding(rule, rel, number, text.strip()[:160]))
