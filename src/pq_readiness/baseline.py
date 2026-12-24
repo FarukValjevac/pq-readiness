@@ -44,4 +44,9 @@ def write(
 
 
 def read(path: Path) -> set[str]:
-    return set(json.loads(path.read_text()).get("fingerprints", []))
+    data = json.loads(path.read_text())
+    if not isinstance(data, dict) or not isinstance(data.get("fingerprints"), list):
+        raise ValueError("baseline must contain a fingerprints list")
+    if not all(isinstance(item, str) for item in data["fingerprints"]):
+        raise ValueError("baseline fingerprints must be strings")
+    return set(data["fingerprints"])
