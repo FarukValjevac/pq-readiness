@@ -7,6 +7,7 @@ on:
     branches: [main]
   schedule:
     - cron: "23 4 * * 1" # weekly, so new queries also check unchanged code
+  workflow_dispatch: # started by merge-approved.yml after it merged a pull request
 
 permissions:
   contents: read

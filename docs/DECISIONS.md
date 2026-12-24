@@ -194,3 +194,10 @@ repositories; amends D27 and replaces D31. Draft releases waited for a manual pu
 its tag when the release pull request is merged, and starts `release.yml` on that tag; no draft is created. Merging
 the release pull request stays Faruk's own step and is never automated or left to an agent (D21). The Marketplace
 box is ticked by hand afterwards, because GitHub offers no API for it.
+
+**D39, 24 Dec 2026: The maintainer's approval merges a contributor's pull request.** Decided by Faruk, for
+pq-readiness; completes D30. After approving, Faruk still had to merge by hand.
+`.github/workflows/merge-approved.yml` now merges every open pull request whose newest commit Faruk approved once all
+its checks pass. A commit pushed after the approval needs a new one, and withdrawing the approval stops the
+merge. The release pull request is left out: Faruk merges it himself, and everything after that merge is automatic
+(D38).
