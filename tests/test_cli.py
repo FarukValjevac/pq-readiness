@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Never
 
 import pytest
 
@@ -66,6 +67,49 @@ def test_baseline_flow(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> No
     (app / "b.py").write_text('jwt.encode(p, k, algorithm="ES256")\n')
     assert main(["repo", str(app), "--baseline", str(base)]) == 1
     assert "NEW  b.py:1  JWT signed with ECDSA" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("flag", "content"),
+    [
+        ("--baseline", None),
+        ("--baseline", b"["),
+        ("--baseline", b"[]"),
+        ("--baseline", b"{}"),
+        ("--baseline", b'{"fingerprints": "not-a-list"}'),
+        ("--baseline", b'{"fingerprints": [1]}'),
+        ("--baseline", b"\xff"),
+        ("--rules", None),
+        ("--rules", b"- [unclosed"),
+        ("--rules", b"not: a list"),
+        ("--rules", b"{}"),
+        ("--rules", b"false"),
+        ("--rules", b"- {id: invalid, title: x, algorithm: x, category: key, severity: high, patterns: 1, fix: x}"),
+        ("--rules", b"- {id: bad}"),
+        ("--rules", b"\xff"),
+    ],
+)
+def test_invalid_config_fails_before_scan(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+    flag: str,
+    content: bytes | None,
+) -> None:
+    def no_scan(*args: object, **kwargs: object) -> Never:
+        pytest.fail("invalid configuration must not start the scan")
+
+    monkeypatch.setattr("pq_readiness.cli.scan", no_scan)
+    config = tmp_path / ("bad.json" if flag == "--baseline" else "bad.yaml")
+    if content is not None:
+        config.write_bytes(content)
+    out = tmp_path / "out"
+    assert main(["repo", str(tmp_path), flag, str(config), "--out", str(out), "--sarif"]) == 2
+    captured = capsys.readouterr()
+    assert captured.out == ""
+    assert len(captured.err.splitlines()) == 1
+    assert str(config) in captured.err
+    assert not out.exists()
 
 
 def test_plain_run_keeps_git_clean(tmp_path: Path) -> None:
