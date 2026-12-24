@@ -6,6 +6,7 @@ Any OpenAI-compatible endpoint works; the default is a local Ollama:
 
 from __future__ import annotations
 
+import http.client
 import json
 import os
 import urllib.request
@@ -17,6 +18,10 @@ from .runtimes import Runtime
 from .scanner import Finding
 
 Model = Callable[[str], str]
+
+
+class AnswerError(Exception):
+    """The model endpoint did not answer with a text message."""
 
 
 def inventory(
@@ -97,10 +102,29 @@ def openai_compatible() -> Model:
         body = json.dumps({"model": model, "messages": [{"role": "user", "content": prompt}], "temperature": 0.2})
         headers = {"Content-Type": "application/json", **({"Authorization": f"Bearer {key}"} if key else {})}
         request = urllib.request.Request(f"{base}/chat/completions", body.encode(), headers)
-        with urllib.request.urlopen(request, timeout=300) as response:
-            return str(json.load(response)["choices"][0]["message"]["content"])
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                answer = response.read()
+        except OSError:  # unreachable; includes RemoteDisconnected, which is an HTTPException too
+            raise
+        except http.client.HTTPException as error:  # its text can quote the answer
+            raise AnswerError("no valid HTTP answer from the model endpoint") from error
+        return _message_text(answer)
 
     return ask
+
+
+def _message_text(answer: bytes) -> str:
+    """The text of a chat completion; errors never quote the answer, which can be long."""
+    try:
+        text = json.loads(answer)["choices"][0]["message"]["content"]
+    except (ValueError, RecursionError) as error:  # invalid JSON, invalid UTF-8 or nested too deeply
+        raise AnswerError("the model's answer is not JSON") from error
+    except (KeyError, IndexError, TypeError) as error:
+        raise AnswerError("the model's answer has no text message") from error
+    if not isinstance(text, str) or not text.strip():
+        raise AnswerError("the model's answer has no text message")
+    return text.encode(errors="replace").decode()  # a lone surrogate cannot be written to a file
 
 
 def generate(items: list[dict[str, str]], model: Model) -> str:

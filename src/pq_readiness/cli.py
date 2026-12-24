@@ -332,6 +332,8 @@ def check_repo(args: argparse.Namespace) -> int:
             print(
                 f"Migration plan failed: {error}. Is the model endpoint running? See PQ_LLM_BASE_URL.", file=sys.stderr
             )
+        except plan.AnswerError as error:
+            print(f"Migration plan failed: {error}. Check PQ_LLM_BASE_URL and PQ_LLM_MODEL.", file=sys.stderr)
     if write_baseline:
         baseline.write(write_baseline, findings, libraries, keys, runtimes)
         count = len(findings) + len(action) + len(leaks) + len(old)

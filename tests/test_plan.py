@@ -1,7 +1,10 @@
+import io
 import json
 
+import pytest
+
 from pq_readiness.libraries import Library
-from pq_readiness.plan import generate, inventory
+from pq_readiness.plan import generate, inventory, openai_compatible
 from pq_readiness.rules import parse_rules
 from pq_readiness.scanner import Finding
 
@@ -28,6 +31,12 @@ def test_generate_passes_the_inventory_to_the_model() -> None:
 
     plan = generate(inventory([Finding(RULE, "auth.py", 4, "")], []), model)
     assert plan == "1. Replace RSA [F1]" and '"where": "auth.py:4"' in seen[0]
+
+
+def test_model_answer_text_is_the_plan(monkeypatch: pytest.MonkeyPatch) -> None:
+    answer = json.dumps({"choices": [{"message": {"content": "1. Replace it [F1] \u2713"}}]}).encode()
+    monkeypatch.setattr("urllib.request.urlopen", lambda *args, **kwargs: io.BytesIO(answer))
+    assert openai_compatible()("prompt") == "1. Replace it [F1] \u2713"
 
 
 def test_grounded_plan_passes_unchanged() -> None:
