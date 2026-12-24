@@ -124,7 +124,8 @@ def _packages(path: Path) -> Iterator[tuple[str, str, str]]:
                 version = info.get("version")
                 yield "pypi", package, version.removeprefix("==") if isinstance(version, str) else "?"
     elif re.fullmatch(r"requirements.*\.txt", name):
-        for match in re.finditer(r"^\s*([A-Za-z0-9_.\-]+)\s*==\s*([^\s;#]+)", text, re.M):
+        extras = r"(?:\[[ \t]*[A-Za-z0-9_.\-]+(?:[ \t]*,[ \t]*[A-Za-z0-9_.\-]+)*[ \t]*\][ \t]*)?"
+        for match in re.finditer(r"^[ \t]*([A-Za-z0-9_.\-]+)[ \t]*" + extras + r"==[ \t]*([^\s;#]+)", text, re.M):
             yield "pypi", match[1], match[2]
     elif name == "pom.xml":
         for dep in re.findall(r"<dependency>(.*?)</dependency>", text, re.S):
