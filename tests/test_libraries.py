@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 from typing import Any
 
@@ -134,6 +135,86 @@ def test_go_sum_is_read_only_without_go_mod(tmp_path: Path) -> None:
     assert list(_packages(tmp_path / "go.sum")) == [("golang", "golang.org/x/crypto", "v0.31.0")]
     (tmp_path / "go.mod").write_text("module m\n")
     assert list(_packages(tmp_path / "go.sum")) == []
+
+
+def test_npm_workspace_and_nested_packages(tmp_path: Path) -> None:
+    lockfile = tmp_path / "package-lock.json"
+    lockfile.write_text(
+        json.dumps(
+            {
+                "lockfileVersion": 3,
+                "packages": {
+                    "": {"version": "1.0.0"},
+                    "packages/api": {"version": "1.0.0"},
+                    "node_modules/api": {"resolved": "packages/api", "link": True},
+                    "packages/api/node_modules/jsonwebtoken": {"version": "9.0.0"},
+                    "node_modules/app/node_modules/@noble/post-quantum": {"version": "0.4.0"},
+                    "fake_node_modules/jose": {"version": "6.1.0"},
+                },
+            }
+        )
+    )
+    assert list(_packages(lockfile)) == [
+        ("npm", "jsonwebtoken", "9.0.0"),
+        ("npm", "@noble/post-quantum", "0.4.0"),
+    ]
+    assert {(lib.name, lib.version) for lib in find_libraries(tmp_path)} == {
+        ("jsonwebtoken", "9.0.0"),
+        ("@noble/post-quantum", "0.4.0"),
+    }
+
+
+def test_npm_v1_nested_dependencies(tmp_path: Path) -> None:
+    lockfile = tmp_path / "package-lock.json"
+    lockfile.write_text(
+        json.dumps(
+            {
+                "lockfileVersion": 1,
+                "dependencies": {
+                    "jsonwebtoken": {"version": "9.0.0"},
+                    "app": {
+                        "version": "1.0.0",
+                        "dependencies": {
+                            "jose": {
+                                "version": "5.9.6",
+                                "dependencies": {
+                                    "@noble/post-quantum": {"version": "0.4.0"},
+                                },
+                            },
+                            "metadata": {},
+                        },
+                    },
+                },
+            }
+        )
+    )
+    assert list(_packages(lockfile)) == [
+        ("npm", "jsonwebtoken", "9.0.0"),
+        ("npm", "app", "1.0.0"),
+        ("npm", "jose", "5.9.6"),
+        ("npm", "@noble/post-quantum", "0.4.0"),
+    ]
+    assert {(lib.name, lib.version) for lib in find_libraries(tmp_path)} == {
+        ("jsonwebtoken", "9.0.0"),
+        ("jose", "5.9.6"),
+        ("@noble/post-quantum", "0.4.0"),
+    }
+
+
+def test_npm_v2_does_not_read_both_representations(tmp_path: Path) -> None:
+    lockfile = tmp_path / "package-lock.json"
+    lockfile.write_text(
+        json.dumps(
+            {
+                "lockfileVersion": 2,
+                "packages": {"node_modules/jsonwebtoken": {"version": "9.0.0"}},
+                "dependencies": {"jsonwebtoken": {"version": "9.0.0"}},
+            }
+        )
+    )
+    assert list(_packages(lockfile)) == [("npm", "jsonwebtoken", "9.0.0")]
+    [lib] = find_libraries(tmp_path)
+    assert (lib.name, lib.version) == ("jsonwebtoken", "9.0.0")
 
 
 def test_broken_lockfiles_are_skipped(tmp_path: Path) -> None:
