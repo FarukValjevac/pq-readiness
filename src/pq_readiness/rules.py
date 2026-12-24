@@ -87,9 +87,11 @@ def _parse_rule(raw: Any, source: str) -> Rule:
 
 def parse_rules(text: str, source: str) -> list[Rule]:
     try:
-        data = yaml.safe_load(text) or []
+        data = yaml.safe_load(text)
     except yaml.YAMLError as error:
         raise RuleError(f"{source}: not valid YAML: {error}") from error
+    if data is None:  # an empty YAML document contains no rules
+        return []
     if not isinstance(data, list):
         raise RuleError(f"{source}: a rule file must contain a list of rules")
     return [_parse_rule(raw, source) for raw in data]
@@ -102,7 +104,12 @@ def load_rules(extra: list[Path] | None = None) -> list[Rule]:
         if file.name.endswith((".yaml", ".yml")):
             rules += parse_rules(file.read_text(), f"rules/{file.name}")
     for path in extra or []:
-        rules += parse_rules(path.read_text(), str(path))
+        try:
+            rules += parse_rules(path.read_text(), str(path))
+        except RuleError:
+            raise
+        except (OSError, ValueError, TypeError) as error:
+            raise RuleError(f"{path}: {error}") from error
     seen: dict[str, str] = {}
     for rule in rules:
         if rule.id in seen:
