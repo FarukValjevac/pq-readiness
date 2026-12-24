@@ -106,9 +106,14 @@ def _packages(path: Path) -> Iterator[tuple[str, str, str]]:
     """(ecosystem, name, version) from one lockfile."""
     name, text = path.name, path.read_text(errors="replace")
     if name == "package-lock.json":
-        for key, info in json.loads(text).get("packages", {}).items():
-            if key.startswith("node_modules/") and isinstance(info, dict) and "version" in info:
-                yield "npm", key.rsplit("node_modules/", 1)[1], str(info["version"])
+        data = json.loads(text)
+        if "packages" in data:
+            for key, info in data["packages"].items():
+                _, separator, package = ("/" + key).rpartition("/node_modules/")
+                if separator and package and isinstance(info, dict) and "version" in info:
+                    yield "npm", package, str(info["version"])
+        else:
+            yield from _npm_dependencies(data.get("dependencies", {}))
     elif name in ("uv.lock", "poetry.lock"):
         for package in tomllib.loads(text).get("package", []):
             yield "pypi", str(package.get("name", "")), str(package.get("version", ""))
@@ -165,6 +170,15 @@ def _packages(path: Path) -> Iterator[tuple[str, str, str]]:
     elif name == "gradle.lockfile":
         for match in re.finditer(r"^([\w.\-]+):([\w.\-]+):([^=\s]+)=", text, re.M):
             yield "maven", f"{match[1]}:{match[2]}", match[3]
+
+
+def _npm_dependencies(dependencies: dict[str, Any]) -> Iterator[tuple[str, str, str]]:
+    """npm v1 lockfiles store resolved packages in a nested dependency tree."""
+    for name, info in dependencies.items():
+        if isinstance(info, dict):
+            if "version" in info:
+                yield "npm", name, str(info["version"])
+            yield from _npm_dependencies(info.get("dependencies", {}))
 
 
 def _go_mod(text: str) -> Iterator[tuple[str, str, str]]:
