@@ -146,7 +146,9 @@ def _der(path: str, data: bytes) -> Iterator[KeyItem]:
 
 
 def _b64_bits(value: str) -> int:
-    raw = base64.urlsafe_b64decode(value + "=" * (-len(value) % 4))
+    """Bit length of a base64url (or base64) number, rounded up to whole bytes; ValueError if it is neither."""
+    standard = "".join(value.split()).replace("-", "+").replace("_", "/")  # some tools wrap long values
+    raw = base64.b64decode(standard + "=" * (-len(standard) % 4), validate=True)
     return len(raw.lstrip(b"\0")) * 8
 
 
@@ -154,7 +156,10 @@ def _jwk(path: str, jwk: dict[str, Any]) -> KeyItem | None:
     kty = jwk.get("kty")
     kind = PRIVATE if "d" in jwk or "p" in jwk else PUBLIC
     if kty == "RSA" and isinstance(jwk.get("n"), str):
-        bits = _b64_bits(jwk["n"])
+        try:
+            bits = _b64_bits(jwk["n"])
+        except ValueError:
+            return KeyItem(path, kind, "unknown", "unreadable", readable=False)
         return KeyItem(path, kind, "RSA", f"{(bits + 7) // 8 * 8} bits")
     if kty == "EC":
         return KeyItem(path, kind, "ECDSA", _JWK_CURVES.get(str(jwk.get("crv")), str(jwk.get("crv", "?"))))
