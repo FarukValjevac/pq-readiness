@@ -48,6 +48,15 @@ def test_repo_command(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> Non
     )
 
 
+def test_repo_lists_a_malformed_jwk_and_finishes(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "a.py").write_text('jwt.encode(p, k, algorithm="RS256")')
+    (tmp_path / "key.json").write_text('{"kty": "RSA", "n": "abcde", "e": "AQAB"}')
+    assert main(["repo", str(tmp_path)]) == 1
+    out = capsys.readouterr().out
+    assert "a.py:1" in out
+    assert any("key.json" in line and "public key  unknown unreadable" in line for line in out.splitlines())
+
+
 def test_repo_writes_cbom(tmp_path: Path) -> None:
     import json
 

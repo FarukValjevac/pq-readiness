@@ -104,6 +104,37 @@ def test_jwk_and_jwks(tmp_path: Path) -> None:
     assert found == [(PUBLIC, "RSA", "2048 bits"), (PRIVATE, "ECDSA", "P-256"), (PUBLIC, "Ed25519", "255 bits")]
 
 
+@pytest.mark.parametrize("n", ["abcde", "!!!!", "é"])
+def test_jwk_with_a_malformed_modulus_is_unreadable(tmp_path: Path, n: str) -> None:
+    (tmp_path / "key.json").write_text(json.dumps({"kty": "RSA", "n": n, "e": "AQAB"}))
+    [item] = find_keys(tmp_path)
+    assert (item.kind, item.algorithm, item.detail, item.readable) == (PUBLIC, "unknown", "unreadable", False)
+
+
+def test_jwk_with_a_line_wrapped_modulus_is_read(tmp_path: Path) -> None:
+    n = b64(RSA_2048.public_key().public_numbers().n, 256)
+    (tmp_path / "key.json").write_text(json.dumps({"kty": "RSA", "n": f"{n[:64]}\n{n[64:]}\n", "e": "AQAB"}))
+    [item] = find_keys(tmp_path)
+    assert (item.algorithm, item.detail, item.readable) == ("RSA", "2048 bits", True)
+
+
+def test_valid_jwks_next_to_a_malformed_one_are_still_reported(tmp_path: Path) -> None:
+    n = b64(RSA_2048.public_key().public_numbers().n, 256)
+    keys = [{"kty": "RSA", "n": n}, {"kty": "RSA", "n": "abcde"}, {"kty": "EC", "crv": "P-256"}]
+    (tmp_path / "jwks.json").write_text(json.dumps({"keys": keys}))
+    assert [(i.algorithm, i.detail, i.readable) for i in find_keys(tmp_path)] == [
+        ("RSA", "2048 bits", True),
+        ("unknown", "unreadable", False),
+        ("ECDSA", "P-256", True),
+    ]
+
+
+def test_malformed_private_jwk_is_still_a_leak(tmp_path: Path) -> None:
+    (tmp_path / "key.jwk").write_text(json.dumps({"kty": "RSA", "n": "abcde", "e": "AQAB", "d": "made-up"}))
+    [item] = find_keys(tmp_path)
+    assert item.kind == PRIVATE and item.leak and not item.readable
+
+
 def test_encrypted_and_broken_keys_are_listed_as_unreadable(tmp_path: Path) -> None:
     password = serialization.BestAvailableEncryption(b"pw")
     (tmp_path / "enc.pem").write_bytes(RSA_2048.private_bytes(PEM, PKCS8, password))
