@@ -35,7 +35,8 @@ _SSH_PUBLIC = re.compile(
     rb"^(?:[^\s#]\S*\s+)?((?:ssh-(?:rsa|dss|ed25519|ed448)|ecdsa-sha2-nistp\d+|sk-\S+)\s+AAAA[A-Za-z0-9+/]{40,}={0,2})(?:\s|$)",
     re.M,
 )
-_JWK_CURVES = {"P-256": "P-256", "P-384": "P-384", "P-521": "P-521", "secp256k1": "secp256k1"}
+# A curve or algorithm name that is safe to print; the limit is below the 43 characters of a 256-bit key in base64url.
+_JWK_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,39}|\?")
 
 
 @dataclass(frozen=True)
@@ -155,28 +156,35 @@ def _b64_bits(value: str) -> int:
 def _jwk(path: str, jwk: dict[str, Any]) -> KeyItem | None:
     kty = jwk.get("kty")
     kind = PRIVATE if "d" in jwk or "p" in jwk else PUBLIC
+    alg = jwk.get("alg")
+    unreadable = KeyItem(path, kind, "unknown", "unreadable", readable=False)
     if kty == "RSA" and isinstance(jwk.get("n"), str):
         try:
             bits = _b64_bits(jwk["n"])
         except ValueError:
-            return KeyItem(path, kind, "unknown", "unreadable", readable=False)
+            return unreadable
         return KeyItem(path, kind, "RSA", f"{(bits + 7) // 8 * 8} bits")
+    if kty in ("EC", "OKP"):
+        name = jwk.get("crv", "?")  # "?" when the curve is missing
+    elif kty in ("AKP", "ML-DSA", "ML-KEM") or (isinstance(alg, str) and alg.startswith(("ML-DSA", "ML-KEM"))):
+        name = alg or kty
+    else:
+        return None  # symmetric ("oct") keys and anything unknown
+    if not isinstance(name, str) or not _JWK_NAME.fullmatch(name):
+        return unreadable
     if kty == "EC":
-        return KeyItem(path, kind, "ECDSA", _JWK_CURVES.get(str(jwk.get("crv")), str(jwk.get("crv", "?"))))
+        return KeyItem(path, kind, "ECDSA", name)
     if kty == "OKP":
-        crv = str(jwk.get("crv", "?"))
-        return KeyItem(path, kind, crv, {"Ed25519": "255 bits", "X25519": "255 bits"}.get(crv, "448 bits"))
-    if kty in ("AKP", "ML-DSA", "ML-KEM") or str(jwk.get("alg", "")).startswith(("ML-DSA", "ML-KEM")):
-        return KeyItem(path, kind, str(jwk.get("alg") or kty), "")
-    return None  # symmetric ("oct") keys and anything unknown
+        return KeyItem(path, kind, name, {"Ed25519": "255 bits", "X25519": "255 bits"}.get(name, "448 bits"))
+    return KeyItem(path, kind, name, "")
 
 
 def _jwks(path: str, data: bytes) -> Iterator[KeyItem]:
     if b'"kty"' not in data:
         return
     try:
-        document = json.loads(data)
-    except ValueError:
+        document = json.loads(data, parse_int=float)  # int() refuses very long numbers, which would hide the other keys
+    except ValueError, RecursionError:  # not JSON, or nested too deeply to be a key file
         return
     keys = document.get("keys") if isinstance(document, dict) and "keys" in document else [document]
     for jwk in keys if isinstance(keys, list) else []:

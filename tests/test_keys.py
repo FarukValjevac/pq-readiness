@@ -135,6 +135,98 @@ def test_malformed_private_jwk_is_still_a_leak(tmp_path: Path) -> None:
     assert item.kind == PRIVATE and item.leak and not item.readable
 
 
+UNUSABLE_NAMES = {
+    "lone surrogate": "P-256\ud800",
+    "escape sequence": "\x1b[31mP-256",
+    "control character": "P-256\x00",
+    "C1 control character": "P-256\x9b",
+    "line break": "P-256\n## Heading",
+    "trailing line break": "P-256\n",
+    "line separator": "P-256\u2028",
+    "text direction override": "P-256\u202e",
+    "markup": "[P-256](x)",
+    "very long": "P" * 10_000,
+    "as long as a private key": "A" * 43,
+    "empty": "",
+    "null": None,
+    "number": 256,
+    "list": ["P-256"],
+    "object": {"d": "made-up"},
+}
+unusable_names = pytest.mark.parametrize("name", UNUSABLE_NAMES.values(), ids=UNUSABLE_NAMES.keys())
+
+
+@pytest.mark.parametrize(("private", "kind"), [({}, PUBLIC), ({"d": "made-up"}, PRIVATE)])
+@pytest.mark.parametrize("kty", ["EC", "OKP"])
+@unusable_names
+def test_jwk_with_an_unusable_curve_name_is_unreadable(
+    tmp_path: Path, name: object, kty: str, private: dict[str, str], kind: str
+) -> None:
+    keys = [{"kty": kty, "crv": name, **private}, {"kty": "EC", "crv": "P-256"}]
+    (tmp_path / "jwks.json").write_text(json.dumps({"keys": keys}))
+    assert [(i.kind, i.algorithm, i.detail, i.readable) for i in find_keys(tmp_path)] == [
+        (kind, "unknown", "unreadable", False),
+        (PUBLIC, "ECDSA", "P-256", True),
+    ]
+
+
+@pytest.mark.parametrize("kty", ["AKP", "ML-DSA", "ML-KEM", "other"])
+@pytest.mark.parametrize("ending", ["\ud800", "\x1b[0m", "\n", "5" * 10_000])
+def test_jwk_with_an_unusable_algorithm_name_is_unreadable(tmp_path: Path, kty: str, ending: str) -> None:
+    (tmp_path / "key.json").write_text(json.dumps({"kty": kty, "alg": f"ML-DSA-65{ending}", "d": "made-up"}))
+    [item] = find_keys(tmp_path)
+    assert (item.kind, item.algorithm, item.detail, item.readable) == (PRIVATE, "unknown", "unreadable", False)
+
+
+@pytest.mark.parametrize("alg", [65, ["ML-DSA-65"], {"d": "made-up"}, True])
+def test_jwk_with_an_algorithm_that_is_not_text_is_unreadable(tmp_path: Path, alg: object) -> None:
+    (tmp_path / "key.json").write_text(json.dumps({"kty": "AKP", "alg": alg}))
+    [item] = find_keys(tmp_path)
+    assert (item.algorithm, item.detail, item.readable) == ("unknown", "unreadable", False)
+
+
+@pytest.mark.parametrize(
+    ("jwk", "algorithm", "detail"),
+    [
+        ({"kty": "EC", "crv": "secp256k1"}, "ECDSA", "secp256k1"),
+        ({"kty": "EC", "crv": "BP-256"}, "ECDSA", "BP-256"),
+        ({"kty": "EC"}, "ECDSA", "?"),
+        ({"kty": "OKP", "crv": "X25519"}, "X25519", "255 bits"),
+        ({"kty": "OKP", "crv": "Ed448"}, "Ed448", "448 bits"),
+        ({"kty": "OKP"}, "?", "448 bits"),
+        ({"kty": "AKP", "alg": "ML-DSA-65"}, "ML-DSA-65", ""),
+        ({"kty": "other", "alg": "ML-KEM-768"}, "ML-KEM-768", ""),
+        ({"kty": "ML-KEM"}, "ML-KEM", ""),
+        ({"kty": "AKP", "alg": None}, "AKP", ""),
+    ],
+)
+def test_jwk_names_are_reported_as_written(tmp_path: Path, jwk: dict[str, object], algorithm: str, detail: str) -> None:
+    (tmp_path / "key.json").write_text(json.dumps(jwk))
+    [item] = find_keys(tmp_path)
+    assert (item.algorithm, item.detail, item.readable) == (algorithm, detail, True)
+
+
+@pytest.mark.parametrize("depth", [1_000, 50_000, 200_000])
+def test_deeply_nested_json_does_not_stop_the_scan(tmp_path: Path, depth: int) -> None:
+    (tmp_path / "deep.json").write_text('{"kty": "oct", "alg": ' + "[" * depth + "]" * depth + "}")
+    (tmp_path / "key.json").write_text('{"kty": "EC", "crv": "P-256"}')
+    assert [item.path for item in find_keys(tmp_path)] == ["key.json"]
+
+
+def test_a_huge_number_does_not_hide_the_other_keys(tmp_path: Path) -> None:
+    huge = "9" * 5_000
+    (tmp_path / "jwks.json").write_text(
+        f'{{"keys": [{{"kty": "EC", "crv": {huge}}}, {{"kty": "EC", "crv": "P-256", "d": "made-up"}}]}}'
+    )
+    labels = [item.label for item in find_keys(tmp_path)]
+    assert labels == ["public key  unknown unreadable", "private key  ECDSA P-256"]
+
+
+def test_long_curve_names_are_kept(tmp_path: Path) -> None:
+    (tmp_path / "curve.json").write_text('{"kty": "EC", "crv": "brainpoolP512r1"}')
+    assert [item.label for item in find_keys(tmp_path)] == ["public key  ECDSA brainpoolP512r1"]
+
+
 def test_encrypted_and_broken_keys_are_listed_as_unreadable(tmp_path: Path) -> None:
     password = serialization.BestAvailableEncryption(b"pw")
     (tmp_path / "enc.pem").write_bytes(RSA_2048.private_bytes(PEM, PKCS8, password))

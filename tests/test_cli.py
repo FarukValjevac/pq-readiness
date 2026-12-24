@@ -59,6 +59,27 @@ def test_repo_lists_a_malformed_jwk_and_finishes(tmp_path: Path, capsys: pytest.
     assert any("key.json" in line and "public key  unknown unreadable" in line for line in out.splitlines())
 
 
+@pytest.mark.parametrize("kty", ["EC", "OKP", "AKP"])
+@pytest.mark.parametrize("name", [r"\ud800", r"ML-DSA\u001b[31m", r"ML-DSA\nInjected", "ML-DSA" * 2000])
+def test_repo_keeps_an_unusable_jwk_name_out_of_every_output(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], kty: str, name: str
+) -> None:
+    app = tmp_path / "app"
+    app.mkdir()
+    bad = f'{{"kty": "{kty}", "crv": "{name}", "alg": "{name}", "d": "made-up"}}'
+    (app / "jwks.json").write_text(f'{{"keys": [{bad}, {{"kty": "EC", "crv": "P-256"}}]}}')
+    out = tmp_path / "out"
+    assert main(["repo", str(app), "--out", str(out), "--cbom", "--sarif", "--json"]) == 1
+    terminal = capsys.readouterr().out
+    listed = [" ".join(line.split()) for line in terminal.splitlines()]
+    assert "jwks.json private key unknown unreadable LEAK" in listed and "jwks.json public key ECDSA P-256" in listed
+    written = [path.read_text() for path in out.iterdir() if path.name != ".gitignore"]
+    assert len(written) == 4
+    for text in [terminal, *written]:
+        assert "ML-DSA" * 2 not in text and "Injected" not in text
+        assert not any(sign in text for sign in ("\ud800", "\x1b", r"\ud800", r"\u001b"))
+
+
 def test_repo_writes_cbom(tmp_path: Path) -> None:
     import json
 
