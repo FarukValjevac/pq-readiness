@@ -1,9 +1,13 @@
 name: Merge approved pull requests
-# Merges (squash) every open pull request whose newest commit the maintainer approved and whose checks pass
-# (D39). It runs on a schedule because a review on a pull request from a fork only gets a read-only token. It merges
-# directly instead of turning on auto-merge, so withdrawing the approval always stops the merge. The release pull
-# request is left out: merging it is the maintainer's go for a release (D27, D38).
+# Merges (squash) every open pull request whose newest commit the maintainer approved and whose checks pass (D39), the
+# release pull request included: approving it is the maintainer's go for a release (D40). It merges directly instead of
+# turning on auto-merge, so withdrawing the approval always stops the merge.
+# A review on a pull request from a fork only gets a read-only token, so this starts after the workflows that run on
+# reviews ("Remove Claude traces"), on pull requests and on main. The schedule is a backup.
 on:
+  workflow_run:
+    workflows: [Remove Claude traces, CI, pq-readiness self-check, codeql, Release pull request]
+    types: [completed]
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
@@ -29,22 +33,38 @@ jobs:
         run: |
           pulls=$(gh api --paginate "repos/$REPO/pulls?state=open&base=main&per_page=100" --jq '.[]
             | select(.draft == false)
-            | select(.user.login != "github-actions[bot]")
-            | select(.head.ref | startswith("release-please--") | not)
-            | "\(.number) \(.head.sha)"')
+            | (.user.login == "github-actions[bot]" and .head.repo.full_name == env.REPO
+              and (.head.ref | startswith("release-please--"))) as $release
+            | select($release or .user.login != "github-actions[bot]")
+            | "\(.number) \(.head.sha) \($release)"')
           merged=0
-          while read -r number sha; do
+          while read -r number sha release; do
             [ -n "$number" ] || continue
             # The maintainer's latest verdict counts, and only for the commit it was given on. Comments are no verdict.
             verdict=$(gh api --paginate "repos/$REPO/pulls/$number/reviews?per_page=100" --jq '.[]
               | select(.user.login == env.MAINTAINER and .state != "COMMENTED" and .state != "PENDING")
               | "\(.state) \(.commit_id)"' | tail -n 1) || { echo "::warning::Could not read #$number"; continue; }
             [ "$verdict" = "APPROVED $sha" ] || continue
-            # "clean" means no conflict and no check open or red, also none that is not required.
-            state=$(gh api "repos/$REPO/pulls/$number" --jq .mergeable_state) || state=unreadable
-            if [ "$state" != clean ]; then
-              echo "#$number is approved but cannot merge yet ($state)"
-              continue
+            if [ "$release" = true ]; then
+              # The required checks count by name: other checks can leave a bot's pull request "unstable".
+              checks=$(gh api "repos/$REPO/commits/$sha/check-runs?per_page=100" --jq '[.check_runs[]
+                | select(.app.slug == "github-actions" and (.name == "check" or .name == "scan"))]
+                | (map(.name) | unique) == ["check", "scan"] and all(.conclusion == "success")') || checks=unreadable
+              # release-please must be done with the newest commit on main, or the notes could miss a change.
+              main=$(gh api "repos/$REPO/commits/main" --jq .sha) || main=unreadable
+              notes=$(gh api "repos/$REPO/actions/workflows/release-please.yml/runs?head_sha=$main&per_page=1" \
+                --jq '.workflow_runs[0].conclusion') || notes=unreadable
+              if [ "$merged" -eq 1 ] || [ "$checks" != true ] || [ "$notes" != success ]; then
+                echo "Release #$number is approved but cannot merge yet (checks: $checks, notes: $notes)"
+                continue
+              fi
+            else
+              # "clean" means no conflict and no check open or red, also none that is not required.
+              state=$(gh api "repos/$REPO/pulls/$number" --jq .mergeable_state) || state=unreadable
+              if [ "$state" != clean ]; then
+                echo "#$number is approved but cannot merge yet ($state)"
+                continue
+              fi
             fi
             if gh pr merge "$number" -R "$REPO" --squash --match-head-commit "$sha"; then
               echo "Merged #$number"
@@ -53,8 +73,11 @@ jobs:
               echo "::warning::Could not merge #$number; merge it by hand"
             fi
           done <<<"$pulls"
-          # A merge made with GITHUB_TOKEN starts no push workflow, so they are started here.
-          if [ "$merged" -eq 1 ]; then
+          # A merge made with GITHUB_TOKEN starts no push workflow, so they are started here. Also when the newest commit
+          # on main has no release-please run: after a Dependabot merge, or when starting them failed last time.
+          main=$(gh api "repos/$REPO/commits/main" --jq .sha)
+          runs=$(gh api "repos/$REPO/actions/workflows/release-please.yml/runs?head_sha=$main&per_page=1" --jq .total_count)
+          if [ "$merged" -eq 1 ] || [ "$runs" -eq 0 ]; then
             failed=0
             for workflow in release-please.yml ci.yml self-check.yml codeql.yml; do
               gh workflow run "$workflow" -R "$REPO" --ref main || failed=1
