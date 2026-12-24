@@ -207,3 +207,9 @@ amends D27, D38 and D39. Faruk approved the release pull request and then also m
 review is the only manual step: `.github/workflows/merge-approved.yml` merges the release pull request when its newest
 commit is approved, `check` and `scan` are green, and release-please is done with the newest commit on `main`. Tag,
 release and PyPI upload follow as in D38. An agent never gives that approval (D21).
+
+**D41, 24 Dec 2026: An agent merges the reviewed release pull request.** Decided by Faruk; amends D21, D27, D38 and
+D40. A finished release no longer waits for Faruk: an agent merges the release pull request once it has been reviewed,
+every check on its newest commit is green and release-please is done with the newest commit on `main`. Tag, release and
+PyPI upload follow as in D38. Faruk's approving review still merges it too (D40). Nobody pushes a tag or publishes a
+release by hand.
