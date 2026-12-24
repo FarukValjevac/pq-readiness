@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.17.0](https://github.com/FarukValjevac/pq-readiness/compare/v1.16.1...v1.17.0) (2026-12-24)
+
+
+### Features
+
+* show scan progress in the terminal ([#353](https://github.com/FarukValjevac/pq-readiness/issues/353)) ([1eb5142](https://github.com/FarukValjevac/pq-readiness/commit/1eb51420fb8b298b8690bc1435e4e38159b84954))
+
+
+### Bug Fixes
+
+* keep the run going on an unexpected plan answer ([#352](https://github.com/FarukValjevac/pq-readiness/issues/352)) ([6f91648](https://github.com/FarukValjevac/pq-readiness/commit/6f9164881081d387705e4839b65b2ff05cda39f5))
+* report a malformed JWK as unreadable ([#350](https://github.com/FarukValjevac/pq-readiness/issues/350)) ([613ef88](https://github.com/FarukValjevac/pq-readiness/commit/613ef8862dd0582a5e30785f330038adb2139e9f))
+
 ## [1.16.1](https://github.com/FarukValjevac/pq-readiness/compare/v1.16.0...v1.16.1) (2026-12-24)
 
 
