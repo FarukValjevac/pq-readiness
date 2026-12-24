@@ -270,7 +270,7 @@ The Action is listed on the [GitHub Marketplace](https://github.com/marketplace/
 | --- | --- | --- |
 | 0 | all domains ready | nothing needs action (or nothing new compared with the baseline) |
 | 1 | a domain needs action, is partly ready or not ready | findings, libraries, runtimes or a private key in the repository need action |
-| 2 | wrong usage | wrong usage |
+| 2 | wrong usage | wrong usage, including a missing or invalid baseline or rules file |
 | 3 | a domain could not be checked | |
 
 ## Limits
