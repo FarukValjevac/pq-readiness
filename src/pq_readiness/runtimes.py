@@ -149,7 +149,7 @@ def find_runtimes(root: Path, exclude: Sequence[str] = ()) -> list[Runtime]:
     for path in files(root, exclude=exclude):
         try:
             pairs = list(_versions(path, path.read_text(errors="replace")))
-        except ValueError, AttributeError:
+        except ValueError, AttributeError, RecursionError:
             continue  # a file we can't read; the rest of the scan continues
         rel = path.relative_to(root).as_posix()
         for runtime, version in pairs:

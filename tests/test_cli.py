@@ -276,3 +276,14 @@ def test_release_please_writes_every_copy_of_the_version() -> None:
     lock = tomllib.loads((root / "uv.lock").read_text())
     locked = next(p["version"] for p in lock["package"] if p["name"] == "pq-readiness")
     assert json.loads(manifest.read_text())["."] == version == locked
+
+
+@pytest.mark.parametrize("name", ["package.json", "package-lock.json"])
+@pytest.mark.parametrize("content", ["5", "[" * 200_000 + "]" * 200_000], ids=["not an object", "too deep"])
+def test_repo_skips_an_unusable_package_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], name: str, content: str
+) -> None:
+    (tmp_path / name).write_text(content)
+    (tmp_path / "requirements.txt").write_text("rsa==4.9\n")
+    assert main(["repo", str(tmp_path)]) == 1
+    assert "1 of 1 crypto librar(ies) need action" in capsys.readouterr().out
