@@ -43,19 +43,28 @@ def test_only_a_check_without_a_runner_is_retried(
     assert ("::warning::No macOS runner" in result.stdout) == (attempt == 5)
 
 
-@pytest.mark.parametrize(("path", "status"), [("ci.yml", "completed"), ("release.yml", "in_progress")])
-def test_other_and_unfinished_runs_are_refused(tmp_path: Path, path: str, status: str) -> None:
-    result, calls = _run(tmp_path, _job(), NO_RUNNER, 1, path, status)
+def test_other_runs_are_refused(tmp_path: Path) -> None:
+    result, calls = _run(tmp_path, _job(), NO_RUNNER, 1, path="ci.yml")
     assert result.returncode == 1
     assert calls == []
 
 
-def test_the_names_match_the_release_workflow() -> None:
+@pytest.mark.parametrize(("unfinished", "retried"), [(3, True), (1000, False)])
+def test_the_retry_waits_until_the_release_run_has_finished(tmp_path: Path, unfinished: int, retried: bool) -> None:
+    result, calls = _run(tmp_path, _job(), NO_RUNNER, 1, unfinished=unfinished)
+    assert result.returncode == (0 if retried else 1)
+    assert calls == (RETRY if retried else [])
+
+
+def test_the_release_starts_the_retry_after_every_macos_check() -> None:
     release = yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
+    job = release["jobs"]["retry-macos"]
+    assert job["needs"] == "verify-macos"
+    assert job["if"].startswith("always()")
+    assert "gh workflow run retry-macos.yml" in job["steps"][0]["run"]
     retry = yaml.safe_load((WORKFLOWS / "retry-macos.yml").read_text(encoding="utf-8"))
-    assert "verify-macos" in release["jobs"]
     # YAML 1.1 reads the key `on` as true.
-    assert retry[True]["workflow_run"]["workflows"] == [release["name"]]
+    assert list(retry[True]["workflow_dispatch"]["inputs"]) == ["run_id"]
 
 
 def _run(
@@ -64,16 +73,17 @@ def _run(
     message: str,
     attempt: int,
     path: str = "release.yml",
-    status: str = "completed",
+    unfinished: int = 0,
 ) -> tuple[subprocess.CompletedProcess[str], list[str]]:
     step = yaml.safe_load((WORKFLOWS / "retry-macos.yml").read_text(encoding="utf-8"))["jobs"]["retry"]["steps"][0]
     answers: dict[str, object] = {
-        "run": {"path": f".github/workflows/{path}", "status": status, "run_attempt": attempt},
+        "run": {"path": f".github/workflows/{path}", "status": "completed", "run_attempt": attempt},
         "jobs": {"jobs": [{"id": 1, "name": "build", "conclusion": "success", "steps": [{}]}, job]},
         "annotations": [{"message": message}, {"message": "Due to capacity constraints, expect longer queue times."}],
     }
     for name, answer in answers.items():
         (tmp_path / f"{name}.json").write_text(json.dumps(answer), encoding="utf-8")
+    (tmp_path / "unfinished").write_text(str(unfinished), encoding="utf-8")
     gh = tmp_path / "gh"
     gh.write_text(
         """#!/bin/bash
@@ -82,6 +92,10 @@ test "$1" = api
 shift
 if [ "$1" = -X ]; then echo "$*" >> calls; exit 0; fi
 test "$2" = --jq
+if [ "$3" = .status ]; then
+  left=$(cat unfinished)
+  if [ "$left" -gt 0 ]; then echo $((left - 1)) > unfinished; echo in_progress; exit 0; fi
+fi
 case "$1" in
   repos/owner/repo/actions/runs/42) file=run.json ;;
   repos/owner/repo/actions/runs/42/jobs\\?*) file=jobs.json ;;
@@ -93,6 +107,9 @@ jq -r "$3" "$file"
         encoding="utf-8",
     )
     gh.chmod(0o755)
+    sleep = tmp_path / "sleep"
+    sleep.write_text("#!/bin/bash\n", encoding="utf-8")
+    sleep.chmod(0o755)
     result = subprocess.run(
         ["bash", "--noprofile", "--norc", "-eo", "pipefail", "-c", step["run"]],
         cwd=tmp_path,

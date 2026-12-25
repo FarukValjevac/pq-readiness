@@ -80,7 +80,7 @@ jobs:
           exit 1
 
   # Separate from verify: GitHub's macOS runners are often unavailable, and that must not block or fail the
-  # release (D28). Nothing depends on this job.
+  # release (D28). Only retry-macos depends on this job.
   verify-macos:
     needs: publish
     runs-on: macos-latest
@@ -103,6 +103,22 @@ jobs:
             sleep 30
           done
           exit 1
+
+  # Starts the macOS check again when no runner was free (D42). It runs again after each retry, because it needs that
+  # job. continue-on-error can hide the real result here, so retry-macos.yml looks up what happened.
+  retry-macos:
+    needs: verify-macos
+    if: always() && needs.verify-macos.result != 'skipped'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      actions: write # starts retry-macos.yml
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+        run: gh workflow run retry-macos.yml -R "$REPO" --ref main -f run_id="$RUN_ID"
 
   homebrew:
     needs: verify

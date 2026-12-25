@@ -1,10 +1,9 @@
 name: Retry macOS check
 # GitHub cancels a job after about 15 minutes when it has no free macOS runner. This starts the release's macOS install
 # check again, up to five tries in total, for that cause only (D42). A check that ran and failed is never retried.
+# release.yml starts this after every macOS check, also after a retried one. A workflow_run trigger would not work: the
+# release and its retries are started with GITHUB_TOKEN, and GitHub starts no workflow when such a run finishes.
 on:
-  workflow_run:
-    workflows: [Release]
-    types: [completed] # also after each retry
   workflow_dispatch:
     inputs:
       run_id:
@@ -13,12 +12,12 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: retry-macos-${{ github.event.workflow_run.id || inputs.run_id }}
+  group: retry-macos-${{ inputs.run_id }}
   cancel-in-progress: false
 jobs:
   retry:
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'success'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       actions: write # starts the job again
       checks: read # says why the job was cancelled
@@ -28,13 +27,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
+          RUN_ID: ${{ inputs.run_id }}
           MAX_TRIES: 5
         run: |
-          read -r name status try < <(gh api "repos/$REPO/actions/runs/$RUN_ID" \
-            --jq '"\(.path | split("/") | last | split("@") | first) \(.status) \(.run_attempt)"')
-          if [ "$name" != release.yml ] || [ "$status" != completed ]; then
-            echo "::error::Run $RUN_ID is not a finished release run"
+          read -r name try < <(gh api "repos/$REPO/actions/runs/$RUN_ID" \
+            --jq '"\(.path | split("/") | last | split("@") | first) \(.run_attempt)"')
+          if [ "$name" != release.yml ]; then
+            echo "::error::Run $RUN_ID is not a release run"
             exit 1
           fi
           # Never given to a runner: cancelled without a single step. Someone cancelling a waiting job looks the same,
@@ -55,6 +54,17 @@ jobs:
             echo "::warning::No macOS runner was free in $try tries; the macOS check did not run"
             exit 0
           fi
-          # Only this job runs again. Build, publish and the other checks keep their results.
+          # A job can only be started again once its whole run has finished.
+          for wait in $(seq 30); do
+            status=$(gh api "repos/$REPO/actions/runs/$RUN_ID" --jq .status)
+            [ "$status" != completed ] || break
+            sleep 20
+          done
+          if [ "$status" != completed ]; then
+            echo "::error::Run $RUN_ID did not finish in time; start this workflow again by hand"
+            exit 1
+          fi
+          # Only this job and the one that starts this workflow run again. Build, publish and
+          # the other checks keep their results.
           gh api -X POST "repos/$REPO/actions/jobs/$job/rerun" --silent
           echo "No macOS runner was free (try $try of $MAX_TRIES); started the check again"
