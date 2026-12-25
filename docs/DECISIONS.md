@@ -122,7 +122,7 @@ release-please keeps up to date. Merging it is Faruk's go: it creates a draft re
 publishes the draft, which creates the tag and lists the Action on the Marketplace. The tag is never pushed by an
 agent.
 
-**D28, 10 Dec 2026: The macOS install check never blocks a release.** Extended by D34.
+**D28, 10 Dec 2026: The macOS install check never blocks a release.** Extended by D34 and D42.
 Decided by Faruk, for both repositories. GitHub's
 macOS runners were often not assigned: jobs waited about 15 minutes and were cancelled, which marked whole runs as
 failed, although every run that got a runner passed. Pull request CI here runs on Ubuntu only, so no required check
@@ -213,3 +213,9 @@ D40. A finished release no longer waits for Faruk: an agent merges the release p
 every check on its newest commit is green and release-please is done with the newest commit on `main`. Tag, release and
 PyPI upload follow as in D38. Faruk's approving review still merges it too (D40). Nobody pushes a tag or publishes a
 release by hand.
+
+**D42, 25 Dec 2026: The macOS install check is retried when no runner was free.** Decided by Faruk; extends D28. For
+1.16.1, 1.17.0 and 1.17.1 GitHub found no free macOS runner and cancelled the check after 15 minutes, so none of them
+was checked on macOS. `.github/workflows/retry-macos.yml` now starts only that check again, up to five tries in total,
+and only when GitHub's message says that no runner took the job. A check that ran and failed, or that someone
+cancelled, is not retried and still shows. The check still blocks nothing.
