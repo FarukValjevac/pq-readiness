@@ -168,6 +168,8 @@ Releases run from one pull request (D27), kept up to date by
    workflow starts no workflow itself). It refuses a tag that differs from `version`, runs the tests,
    publishes to [PyPI](https://pypi.org/project/pq-readiness/) with trusted publishing (no token), then checks that
    `uvx pq-readiness` installs the new version on Linux, Windows and, when a runner is free, macOS (D28).
+   When GitHub cancels the macOS check because no runner was free, `.github/workflows/retry-macos.yml` starts it
+   again, up to five tries in total (D42). A check that ran and failed is not retried.
    Finally it updates `Formula/pq-readiness.rb` in
    [FarukValjevac/homebrew-tap](https://github.com/FarukValjevac/homebrew-tap), automatically regenerating its Python
    `resource` blocks while excluding dependencies supplied by Homebrew formulae. It commits the formula only when
