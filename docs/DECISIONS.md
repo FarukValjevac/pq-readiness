@@ -218,4 +218,5 @@ release by hand.
 1.16.1, 1.17.0 and 1.17.1 GitHub found no free macOS runner and cancelled the check after 15 minutes, so none of them
 was checked on macOS. `.github/workflows/retry-macos.yml` now starts only that check again, up to five tries in total,
 and only when GitHub's message says that no runner took the job. A check that ran and failed, or that someone
-cancelled, is not retried and still shows. The check still blocks nothing.
+cancelled, is not retried and still shows. The check still blocks nothing. The release starts that workflow itself
+after each macOS check, because GitHub starts no workflow when a run started with `GITHUB_TOKEN` finishes.
