@@ -143,6 +143,9 @@ withdrawn entry needs an issue too, but no version bump. Adding an entry, fixing
   newest commit and all checks pass (D39). A commit pushed after the approval needs a new one, and withdrawing the
   approval stops the merge. The release pull request merges the same way, or an agent merges it after a
   review (D40, D41).
+- Before an agent merges a pull request, it posts the review that was done as a pull request review of type "comment".
+  The review starts with "Automated review" and lists the findings and what was fixed, or says that nothing was found.
+  It is never worded as the maintainer's own review, and a review that did not happen is never posted (D43).
 - Never expose a secret: no tokens, keys, passwords, `.env` contents, private repository names, local paths or
   private contact data in code, tests, docs, commits, issues, pull requests or pasted logs. Test data uses made-up
   values. If you find a secret, do not repeat it anywhere; report it privately as [SECURITY.md](SECURITY.md)

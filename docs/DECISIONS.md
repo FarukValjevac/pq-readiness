@@ -220,3 +220,9 @@ was checked on macOS. `.github/workflows/retry-macos.yml` now starts only that c
 and only when GitHub's message says that no runner took the job. A check that ran and failed, or that someone
 cancelled, is not retried and still shows. The check still blocks nothing. The release starts that workflow itself
 after each macOS check, because GitHub starts no workflow when a run started with `GITHUB_TOKEN` finishes.
+
+**D43, 26 Dec 2026: Agents post their reviews on GitHub, marked as automated.** Decided by Faruk; adds to D33 and D41.
+Agents reviewed pull requests before merging them, but mostly did not post the review, so nobody could see what was
+checked. Now an agent posts the review that was done, before it merges, as a pull request review of type "comment" that
+starts with "Automated review" and gives the real findings and fixes. It is not an approval and never reads as if Faruk
+had reviewed the code. Pull requests merged before this decision stay as they are.
