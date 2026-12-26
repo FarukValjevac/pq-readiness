@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.17.2](https://github.com/FarukValjevac/pq-readiness/compare/v1.17.1...v1.17.2) (2026-12-26)
+
+
+### Documentation
+
+* say that agents post their reviews on GitHub ([#362](https://github.com/FarukValjevac/pq-readiness/issues/362)) ([f73895e](https://github.com/FarukValjevac/pq-readiness/commit/f73895e5689ce5062b74729f2f191e5a25afdb67))
+
 ## [1.17.1](https://github.com/FarukValjevac/pq-readiness/compare/v1.17.0...v1.17.1) (2026-12-24)
 
 
