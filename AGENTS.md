@@ -54,9 +54,9 @@ shows by when things must change and imports this repository's deadlines.
   default.
 - Commits and pull request titles: `feat:`, `fix:`, `test:`, `docs:`, `refactor:`, `ci:`, `chore:`, imperative,
   under 72 characters. One issue, one branch (`<issue>-<slug>`), one pull request with `Closes #<issue>`.
-- Before you merge a pull request or turn on its auto-merge, post the review that was done on it as a "comment" review
-  that starts with "Automated review": the findings and what was fixed, or that nothing was found. Never word it as the
-  maintainer's own review, and never post a review that did not happen (D43).
+- Before you merge a pull request or turn on its auto-merge, post the review that was done on it as a "comment" review.
+  Keep it short and clear: what was found and fixed, or that nothing was found. Never claim that the maintainer did the
+  review, and never post a review that did not happen (D43).
 - The README describes only what works today. Update it in the same pull request when behaviour, flags or
   environment variables change. Details: `CONTRIBUTING.md`.
 - Never expose a secret: no tokens, keys, passwords, `.env` contents, private repository names, local paths or
